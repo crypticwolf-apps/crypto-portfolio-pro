@@ -651,7 +651,6 @@ function pdfPie(doc, d, numero, total) {
   pdfTrazo(doc, PDF_C.linea, 0.25);
   doc.line(x, 286.5, derecha, 286.5);
   pdfLinea(doc, t("pdf.pie"), x, 291, { tam: 7, color: PDF_C.t3 });
-  pdfLinea(doc, "ETH: 0x6Cb6eEC878C4bBF3eb464A597596cD6e8cF11B92", PDF_ANCHO / 2, 291, { tam: 5.5, color: PDF_C.t3, alinear: "center" });
   pdfLinea(doc, t("pdf.pagina", { n: numero, total }), derecha, 291, { tam: 7, color: PDF_C.t3, alinear: "right" });
 }
 
