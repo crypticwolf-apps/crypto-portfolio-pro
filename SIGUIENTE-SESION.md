@@ -124,6 +124,16 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   ejemplo (`CIFRA_EJEMPLO`) difuminado (`.cifra-privada`): el importe real
   nunca está en el DOM. Usar `maskedCurrencyHtml`/`ponerCifra` para cifras
   nuevas; en los textos y el cursor de los gráficos sigue saliendo "••••".
+- **PDF:** la letra del PDF (Helvetica) solo escribe Windows-1252: todo
+  texto pasa por `textoPdf` (cambia el signo menos y los espacios de Intl y
+  quita lo que no sabe escribir, p. ej. emojis). La maquetación
+  (`pdfMaquetar`) busca el mínimo de hojas (compacta si así cabe en menos),
+  mete los bloques `opcional` solo si no añaden hoja y luego hace crecer
+  cajas, filas y separaciones hasta llenar: un bloque nuevo necesita `min`,
+  `max` y `peso` (y `minC` si puede compactarse). `pdfVersion` resuelve las
+  funciones de cada versión al llamar, porque sus ficheros cargan después de
+  `exportar.js`. La e2e comprueba que ninguna hoja de los dos PDF deja más
+  de 15 mm libres.
 - **Simulador de WebSocket de Playwright:** guarda los mensajes dentro de la
   página y la memoria sube sola; para buscar fugas, generar los ticks dentro
   de la app (`applyLiveTick`).
@@ -229,6 +239,21 @@ Portafolio en el centro del menú inferior.
   para compartir (`js/tarjeta.js`, PNG 1080×1350 sin importes, desde el menú
   de acciones rápidas). En escritorio, calendario y reparto tienen su banda
   (`data-esc-hueco="evolucion"`).
+- **PDF en dos versiones (v38):** al pulsar Descargar o Compartir PDF sale una
+  hoja para elegir (`#pdfSheet`, `abrirEleccionPdf`). **Resumen sencillo**
+  (`js/pdfsimple.js`, `resumenDatos`/`resumenBloques`): una hoja para
+  entregar a un cliente: cifras grandes (valor, dinero invertido, ganancia,
+  últimos 12 meses si la cartera tiene un año), evolución del valor, anillo
+  del reparto (6 y "Resto") con los movimientos de 12 meses al lado y "Tus
+  activos" (10 y "Otros"). **Informe completo** (`js/pdfcompleto.js`,
+  `completoDatos`/`completoBloques`): cifras, evolución con rendimiento por
+  periodos y valor máximo, mapa, posiciones (orden de la tabla de la app),
+  mercado de cada activo, objetivos con plan de salida, operaciones (60 más
+  recientes), billeteras, alertas y, si caben sin añadir hojas, rendimiento
+  diario y precio de 7 días. Lo común (motor de maquetación, cabecera, pie,
+  tablas, cifras, gráfico de área, descarga) en `js/exportar.js`. Todo
+  vectorial con jsPDF (Chart.js y autotable ya no se usan). El usuario pidió
+  que el PDF aproveche siempre la hoja, sin huecos ni datos repetidos.
 - **Plan (móvil):** cada activo con su logo, cantidad y precio medio cortos, y
   una barra del precio medio al objetivo más alto con el siguiente objetivo.
 - **Noticias:** etiqueta "Impacto alto / medio / bajo" y separadores por día
@@ -263,9 +288,6 @@ Portafolio en el centro del menú inferior.
   y claves privadas se detectan, se borran del campo y se avisa.
 
 ## Pendiente
-
-- **Mejorar el PDF** (lo pidió el usuario dejarlo para otra sesión): revisar
-  su diseño y contenido antes de tocarlo y proponer los cambios.
 
 - **Lo que el usuario NO quiere (no proponerlo):** notificaciones del sistema,
   botón de deshacer, informe fiscal, sincronizar entre dispositivos y más redes

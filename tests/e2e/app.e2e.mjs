@@ -45,9 +45,7 @@ function arrancarServidor() {
 
 // ── Las librerias del CDN se sirven desde node_modules, con su version ──
 const CDN = [
-  { patron: "**/chart.js@*/**", paquete: "chart.js", fichero: "dist/chart.umd.js" },
-  { patron: "**/jspdf@*/**", paquete: "jspdf", fichero: "dist/jspdf.umd.min.js" },
-  { patron: "**/jspdf-autotable@*/**", paquete: "jspdf-autotable", fichero: "dist/jspdf.plugin.autotable.min.js" }
+  { patron: "**/jspdf@*/**", paquete: "jspdf", fichero: "dist/jspdf.umd.min.js" }
 ];
 function comprobarVersionesCdn() {
   const dir = path.join(RAIZ, "js");
@@ -646,7 +644,41 @@ async function recorridoCompleto(navegador, url, ancho) {
       const descarga = page.waitForEvent("download", { timeout: 20000 }).then((d) => d.suggestedFilename()).catch(() => null);
       await page.click('[data-tab-target="home"]'); await page.waitForTimeout(400);
       await page.click("#quickAddBtn"); await page.waitForTimeout(400); await page.click('[data-fab-action="pdf"]');
+      await page.waitForTimeout(450);
+      const opciones = await page.evaluate(() => [...document.querySelectorAll("#pdfSheet:not([hidden]) [data-pdf-tipo]")].map((b) => b.dataset.pdfTipo).join(","));
+      if (opciones !== "simple,completo") throw new Error(`hoja para elegir el PDF: "${opciones}"`);
+      await page.click('#pdfSheet [data-pdf-tipo="simple"]');
       if (!(await descarga)) throw new Error("no se genero la descarga");
+    });
+    await paso(g, "PDF sencillo y completo: hojas llenas, bloques segun los datos y sin errores", app, async () => {
+      const r = await page.evaluate(async () => {
+        const jsPDF = await ensureJsPdf();
+        const probar = (tipo) => {
+          const v = pdfVersion(tipo);
+          const doc = new jsPDF({ unit: "mm", format: "a4" });
+          const d = v.datos(buildSnapshot());
+          const paginas = pdfInforme(doc, d, v.bloques(doc, d));
+          return {
+            hojas: doc.getNumberOfPages(),
+            maquetadas: paginas.length,
+            libres: paginas.map((p) => PDF_FIN - p.inicio - p.items.reduce((s, it) => s + pdfAltoItem(it), 0)),
+            titulos: paginas.flatMap((p) => p.items.map((it) => it.b.titulo || "resumen"))
+          };
+        };
+        return {
+          simple: probar("simple"),
+          completo: probar("completo"),
+          texto: textoPdf("Inversi\u00f3n \u2212 1.234,5\u00a0\u20ac \u2191")
+        };
+      });
+      for (const [tipo, x, bloque] of [["sencillo", r.simple, "Tus activos"], ["completo", r.completo, "Posiciones"]]) {
+        if (x.hojas !== x.maquetadas) throw new Error(`${tipo}: hojas ${x.hojas} frente a ${x.maquetadas} maquetadas`);
+        const hueco = x.libres.findIndex((libre) => libre > 15);
+        if (hueco >= 0) throw new Error(`${tipo}: hoja ${hueco + 1} con ${x.libres[hueco].toFixed(1)} mm libres`);
+        if (x.titulos[0] !== "resumen" || !x.titulos.includes(bloque)) throw new Error(`${tipo}: bloques ${x.titulos.join(", ")}`);
+      }
+      if (r.simple.hojas > r.completo.hojas) throw new Error(`el sencillo (${r.simple.hojas} hojas) ocupa mas que el completo (${r.completo.hojas})`);
+      if (r.texto !== "Inversi\u00f3n - 1.234,5 \u20ac") throw new Error(`texto del PDF: ${r.texto}`);
     });
     await paso(g, "buscar una moneda al crear posicion", app, async () => {
       await page.click('[data-tab-target="home"]'); await page.waitForTimeout(300);

@@ -117,9 +117,7 @@ const RATE_LIMIT_MIN_GAP_MS = 2500;
 const BACKOFF_BASE_MS = 2000;
 const BACKOFF_MAX_MS = 60_000;
 
-const CHART_JS_URL = "https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js";
 const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
-const JSPDF_AUTOTABLE_URL = "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js";
 const MAX_ACTIVITY_ITEMS = 18;
 const MAX_HISTORY_POINTS = 6000;
 const MAX_ROW_HISTORY_POINTS = 240;

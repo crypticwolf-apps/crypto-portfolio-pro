@@ -143,9 +143,12 @@ function etiquetaPeriodo(range, primerMs) {
 // (exacta aunque no haya historial); "Todo" es el resultado neto sobre lo
 // aportado (igual que Analitica); el resto, del saldo reconstruido con precios
 // pasados sin contar el dinero metido o sacado (historial.js) o, mientras
-// llega, del historial guardado.
+// llega, del historial guardado. inicio: primer instante medido (ms).
 function homeRangeChange(snapshot) {
-  const range = state.prefs.homeRange;
+  return cambioDeRango(state.prefs.homeRange, snapshot);
+}
+
+function cambioDeRango(range, snapshot) {
   const total = snapshot.totals.currentValue;
   if (range === "todo") {
     const result = getPeriodResult("total", snapshot);
@@ -160,7 +163,7 @@ function homeRangeChange(snapshot) {
   const serie = serieSaldoDelRango(range, snapshot);
   const periodo = serie ? CryptoFinance.rentabilidadPeriodo(serie.puntos, serie.flujos) : null;
   if (periodo) {
-    return { delta: periodo.delta, pct: periodo.pct, label: etiquetaPeriodo(range, serie.puntos[0].at) };
+    return { delta: periodo.delta, pct: periodo.pct, label: etiquetaPeriodo(range, serie.puntos[0].at), inicio: serie.puntos[0].at };
   }
   const points = homeHistoryPoints(range);
   const first = points[0];
@@ -169,7 +172,8 @@ function homeRangeChange(snapshot) {
     return { delta: null, pct: null, label: t("inicio.sinHistorial") };
   }
   const delta = total - base;
-  return { delta, pct: (delta / base) * 100, label: etiquetaPeriodo(range, new Date(first.at).getTime()) };
+  const inicio = new Date(first.at).getTime();
+  return { delta, pct: (delta / base) * 100, label: etiquetaPeriodo(range, inicio), inicio };
 }
 
 function renderMainValueCard(snapshot) {

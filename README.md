@@ -17,7 +17,7 @@ Web: https://cartera.cryptoatalaya.com/
 - **Alertas** de precio por activo, para todos o del valor total.
 - **Noticias** del canal de Crypto Atalaya.
 - **Copia de seguridad** (en Ajustes y en el menú de acciones rápidas): un archivo JSON con todo (posiciones, operaciones, alertas, billeteras, plan, historial y ajustes) para guardarlo o pasarlo a otro dispositivo; aviso en Inicio si hace más de 30 días de la última. La clave de CoinStats nunca va en la copia.
-- **PDF** de la cartera con resumen y gráfico, para descargar o compartir.
+- **PDF en dos versiones** (se elige al descargar o compartir): **resumen sencillo**, una hoja clara para entregar a un cliente o para quien empieza (valor, dinero invertido, ganancia, últimos 12 meses, evolución del valor, reparto, compras y ventas del año y la lista de activos), e **informe completo**, con todos los datos (rendimiento por periodos, mapa, posiciones, mercado de cada activo, objetivos y plan de salida, operaciones, billeteras, alertas, rendimiento diario y precio de 7 días). Los dos llenan las hojas sin huecos y no repiten cifras.
 - **Tarjeta para compartir** (menú de acciones rápidas): una imagen con el % de hoy y desde la compra, la línea del saldo y el reparto, sin ningún importe.
 - **Apariencia:** imagen de perfil (iniciales, un emoji o una foto), tema claro, oscuro (negro puro) o automático, 6 colores de acento, tamaño de texto y bloques de Inicio ordenables. Moneda base USD o EUR. Modo privado con las cifras difuminadas, cabecera que se encoge al bajar en el móvil y pantallas vacías con un dibujo y su botón.
 - **Tablet y móvil en horizontal** (700 a 1099 px): la app de móvil a dos columnas.
@@ -27,7 +27,7 @@ Web: https://cartera.cryptoatalaya.com/
 
 ## Estructura
 
-- `index.html` y `js/`: la app en 26 scripts clásicos por tema, cargados en orden (`config.js` el primero y `arranque.js` el último). `css/`: estilos (sistema visual, base y una hoja por pantalla). `i18n.js`: textos. `sw.js` y `manifest.webmanifest`: PWA.
+- `index.html` y `js/`: la app en 28 scripts clásicos por tema, cargados en orden (`config.js` el primero y `arranque.js` el último). `css/`: estilos (sistema visual, base y una hoja por pantalla). `i18n.js`: textos. `sw.js` y `manifest.webmanifest`: PWA.
 - `finance.js`: cálculos puros (compras, ventas, coste medio, saldo e invertido en el tiempo, rentabilidad del periodo y reparto del mapa de la cartera), con pruebas.
 - `wallet-core.js` y `api/wallet.js`: lector de billeteras (lógica en el navegador y servidor en Vercel). Con `COINSTATS_API_KEY` lee todos los tokens en 100+ redes; sin ella, usa Alchemy si hay `ALCHEMY_API_KEY`, y si no, los nodos públicos de cada red y mempool.space.
 - `api/cg.js`: proxy de CoinGecko (clave en `COINGECKO_API_KEY`, solo rutas permitidas, caché; también las velas `coins/{id}/ohlc`). `api/historial.js`: precios pasados de varias monedas en una sola petición, sobre la misma rejilla de tiempo, para el gráfico del saldo.

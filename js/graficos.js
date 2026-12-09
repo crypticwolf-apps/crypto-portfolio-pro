@@ -1,15 +1,9 @@
 // =============================================================================
 // graficos.js - Muestreo de puntos del historial, la capa tactil de los
-// graficos de area (Inicio y ficha: valor y fecha al tocar o pasar el raton)
-// y la carga diferida de Chart.js (solo para el grafico del PDF). La
-// distribucion de Analitica es un anillo SVG propio (analitica.js).
+// graficos de area (Inicio y ficha: valor y fecha al tocar o pasar el raton).
+// La distribucion de Analitica es un anillo SVG propio (analitica.js) y el
+// PDF dibuja sus graficos en vectorial (exportar.js).
 // =============================================================================
-
-async function ensureChartJs() {
-  if (typeof window.Chart !== "undefined") return window.Chart;
-  await loadExternalScript(CHART_JS_URL);
-  return window.Chart;
-}
 
 // El histórico puede tener miles de puntos; para el gráfico basta una muestra.
 function downsampleHistoryPoints(points, maxPoints = 480) {
@@ -26,7 +20,7 @@ function downsampleHistoryPoints(points, maxPoints = 480) {
 }
 
 // Distribucion de Analitica: anillo SVG y mapa de la cartera (en
-// analitica.js). Chart.js ya solo se carga para el grafico del PDF.
+// analitica.js).
 function updateCharts(snapshot) {
   renderAnalyticsDonut(snapshot);
   renderMapaCartera(snapshot);

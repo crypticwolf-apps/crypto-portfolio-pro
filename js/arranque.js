@@ -207,7 +207,12 @@ function closeFabSheet() {
   if (!sheet) {
     return;
   }
-  hideOverlay(sheet, 200, () => document.body.classList.remove("fab-open"));
+  // Si al cerrar ya esta abierta la hoja del PDF, el fondo sigue bloqueado.
+  hideOverlay(sheet, 200, () => {
+    if (document.getElementById("pdfSheet")?.hidden !== false) {
+      document.body.classList.remove("fab-open");
+    }
+  });
 }
 
 function handleFabAction(action) {
@@ -234,11 +239,12 @@ function handleFabAction(action) {
       openTradeSheet("alert");
       break;
     case "pdf":
-      handleDownloadPdf();
+      // Primero se elige: resumen sencillo o informe completo.
+      abrirEleccionPdf("download");
       break;
     case "sharePdf":
-      // Mismo informe, pero entregado a la hoja de compartir del sistema.
-      handleDownloadPdf("share");
+      // Igual, pero el PDF va a la hoja de compartir del sistema.
+      abrirEleccionPdf("share");
       break;
     case "tarjeta":
       compartirTarjeta();
@@ -287,7 +293,8 @@ function refreshPricesManually() {
 
 function bindEvents() {
   dom.clearBtn.addEventListener("click", handleResetData);
-  dom.downloadPdfBtn.addEventListener("click", handleDownloadPdf);
+  dom.downloadPdfBtn.addEventListener("click", () => abrirEleccionPdf("download"));
+  bindEleccionPdf();
   bindAnalyticsSummary();
   bindMapaCartera();
   bindDona();
@@ -425,7 +432,7 @@ function bindEvents() {
   }
 
   if (dom.sharePdfBtn) {
-    dom.sharePdfBtn.addEventListener("click", () => handleDownloadPdf("share"));
+    dom.sharePdfBtn.addEventListener("click", () => abrirEleccionPdf("share"));
   }
 
   document.addEventListener("keydown", (event) => {
