@@ -203,6 +203,7 @@ function renderTableBody() {
   if (!meaningful.length) {
     const emptyHtml = `
       <div class="empty-state empty-positions">
+        ${ilustracionHtml("cartera")}
         <strong>${escapeHtml(t("table.emptyTitle"))}</strong>
         <p>${escapeHtml(t("table.emptyText"))}</p>
         <button class="primary-btn" type="button" data-action="empty-add">${escapeHtml(t("buttons.newPosition"))}</button>
@@ -262,7 +263,7 @@ function renderRow(row, totalValue = 0) {
           <span class="asset-logo" data-role="assetAvatar">${assetLogoHtml(row)}</span>
           <div class="asset-id" title="${escapeHtml(row.resolvedName || assetDisplayName(row))}">
             <strong data-role="assetName">${escapeHtml(assetDisplayName(row))}</strong>
-            <small data-role="assetSub">${escapeHtml(row.resolvedName && row.symbol ? row.resolvedName : t("row.noAsset"))}</small>${walletBadgeHtml(row)}
+            <small data-role="assetSub">${escapeHtml(row.resolvedName && row.symbol ? row.resolvedName : t("row.noAsset"))}</small>${walletBadgeHtml(row)}${barraTpHtml(metrics)}
           </div>
           ${row.favorite ? '<span class="fav-dot" aria-hidden="true">★</span>' : ""}
         </div>
@@ -282,16 +283,16 @@ function renderRow(row, totalValue = 0) {
       <td class="col-week">${miniGraficoSvg(row.sparkline7d, { ancho: 88, alto: 28 })}</td>
 
       <td class="col-invested">
-        <strong class="money" data-role="rowInvested">${maskedCurrency(metrics.investment)}</strong>
+        <strong class="money" data-role="rowInvested">${maskedCurrencyHtml(metrics.investment)}</strong>
       </td>
 
       <td class="col-value">
-        <strong class="money" data-role="rowValue">${espera ? esqueletoHtml("esqueleto-valor") : maskedCurrency(metrics.currentValue)}</strong>
+        <strong class="money" data-role="rowValue">${espera ? esqueletoHtml("esqueleto-valor") : maskedCurrencyHtml(metrics.currentValue)}</strong>
       </td>
 
       <td class="col-pnl">
         <div class="stack-cell">
-          <strong class="money ${espera ? "" : toneClass(metrics.pnlUsd)}" data-role="rowPnlAbs">${espera ? esqueletoHtml("esqueleto-valor") : maskedSignedCurrency(metrics.pnlUsd)}</strong>
+          <strong class="money ${espera ? "" : toneClass(metrics.pnlUsd)}" data-role="rowPnlAbs">${espera ? esqueletoHtml("esqueleto-valor") : maskedSignedCurrencyHtml(metrics.pnlUsd)}</strong>
           <span class="numeric ${espera ? "" : toneClass(metrics.pnlPct)}" data-role="rowPnlPct">${espera ? esqueletoHtml("esqueleto-sub") : formatPercent(metrics.pnlPct)}</span>
         </div>
       </td>
@@ -343,6 +344,35 @@ function maskedSignedCurrency(value) {
   return state.prefs.hideBalance ? "••••" : formatSignedCurrency(value);
 }
 
+// Modo privado en las cifras principales (saldo, lista, tabla, resumen,
+// rendimiento, ficha): una cifra de ejemplo difuminada en vez de "••••".
+// Nunca es la de verdad (siempre la misma), asi que en la pagina no queda
+// ningun importe real; los lectores de pantalla oyen "Importe oculto".
+const CIFRA_EJEMPLO = 12345.67;
+function cifraPrivadaHtml() {
+  return `<span class="cifra-privada" role="img" aria-label="${escapeHtml(t("privado.oculto"))}"><span aria-hidden="true">${escapeHtml(formatCurrency(CIFRA_EJEMPLO))}</span></span>`;
+}
+
+function maskedCurrencyHtml(value, digits) {
+  return state.prefs.hideBalance ? cifraPrivadaHtml() : escapeHtml(formatCurrency(value, digits));
+}
+
+function maskedSignedCurrencyHtml(value) {
+  return state.prefs.hideBalance ? cifraPrivadaHtml() : escapeHtml(formatSignedCurrency(value));
+}
+
+// Escribe un importe en un nodo (precios en vivo): difuminado en privado.
+function ponerCifra(nodo, valor, { signo = false } = {}) {
+  if (!nodo) {
+    return;
+  }
+  if (state.prefs.hideBalance) {
+    pintarHtml(nodo, cifraPrivadaHtml());
+  } else {
+    setText(nodo, signo ? formatSignedCurrency(valor) : formatCurrency(valor));
+  }
+}
+
 // Variación 24h de toda la cartera derivada de los cambios por activo.
 function getPortfolio24hChange(snapshot) {
   let delta = 0;
@@ -378,7 +408,7 @@ function renderStickyBar(snapshot) {
       cifrasAnimadas.delete("barra");
       setText(dom.stickyBarValue, "--");
     } else {
-      animarCifra("barra", snapshot.totals.currentValue, (valor) => setText(dom.stickyBarValue, maskedCurrency(valor)));
+      animarCifra("barra", snapshot.totals.currentValue, (valor) => ponerCifra(dom.stickyBarValue, valor));
     }
   }
   if (dom.stickyBarPnl && cargando) {
@@ -436,11 +466,11 @@ function renderTotalsRow(snapshot) {
       <td class="col-price"></td>
       <td class="col-change"><span class="numeric ${change ? toneClass(change.pct) : ""}">${change ? formatSignedPercent(change.pct) : "--"}</span></td>
       <td class="col-week"></td>
-      <td class="col-invested"><strong class="money">${maskedCurrency(snapshot.totals.investment)}</strong></td>
-      <td class="col-value"><strong class="money">${cargando ? esqueletoHtml("esqueleto-valor") : maskedCurrency(snapshot.totals.currentValue)}</strong></td>
+      <td class="col-invested"><strong class="money">${maskedCurrencyHtml(snapshot.totals.investment)}</strong></td>
+      <td class="col-value"><strong class="money">${cargando ? esqueletoHtml("esqueleto-valor") : maskedCurrencyHtml(snapshot.totals.currentValue)}</strong></td>
       <td class="col-pnl">
         <div class="stack-cell">
-          ${cargando ? esqueletoHtml("esqueleto-valor") : `<strong class="money ${toneClass(totalPnl)}">${maskedSignedCurrency(totalPnl)}</strong>
+          ${cargando ? esqueletoHtml("esqueleto-valor") : `<strong class="money ${toneClass(totalPnl)}">${maskedSignedCurrencyHtml(totalPnl)}</strong>
           <span class="numeric ${toneClass(totalPnlPct)}">${formatPercent(totalPnlPct)}</span>`}
         </div>
       </td>
@@ -551,12 +581,12 @@ function updateLiveRowUi(rowId) {
     node.textContent = quoteTimeLabel(row);
     node.classList.toggle("is-stale", isStaleQuote(row));
   });
-  setRole("rowInvested", (node) => { node.textContent = maskedCurrency(metrics.investment); });
-  setRole("rowValue", (node) => { node.textContent = maskedCurrency(metrics.currentValue); });
+  setRole("rowInvested", (node) => { ponerCifra(node, metrics.investment); });
+  setRole("rowValue", (node) => { ponerCifra(node, metrics.currentValue); });
   setRole("rowWeight", (node) => { node.textContent = weight != null ? `${weight.toFixed(1)}%` : "--"; });
   setRole("rowWeightBar", (node) => { node.style.width = `${weight != null ? Math.min(100, weight).toFixed(1) : 0}%`; });
   setRole("rowPnlAbs", (node) => {
-    node.textContent = maskedSignedCurrency(metrics.pnlUsd);
+    ponerCifra(node, metrics.pnlUsd, { signo: true });
     node.className = `money ${toneClass(metrics.pnlUsd)}`;
   });
   setRole("rowPnlPct", (node) => {

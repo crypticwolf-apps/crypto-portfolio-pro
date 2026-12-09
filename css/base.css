@@ -205,9 +205,12 @@ body.detail-open { overflow: hidden; }
   align-items: center;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sticky-bar.is-visible { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .sticky-bar { transition: opacity 0.15s linear; }
+}
 .sticky-bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-ui] .sticky-bar-pnl {
   flex: 0 0 auto;
@@ -451,6 +454,40 @@ body.detail-open { overflow: hidden; }
    (que se cargan despues y la dejarian saltar de linea): de ahi !important. */
 :root[data-ui] .midiendo { white-space: nowrap !important; flex-wrap: nowrap !important; overflow: hidden !important; }
 :root[data-ui] .midiendo > * { flex-shrink: 0 !important; }
+
+/* Confeti al alcanzar un objetivo (celebrarObjetivo) */
+:root[data-ui] .confeti { position: fixed; inset: 0; z-index: 300; overflow: hidden; pointer-events: none; }
+:root[data-ui] .confeti > i {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation: confetiCae 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes confetiCae {
+  to { transform: translate(var(--deriva, 0), 105vh) rotate(var(--giro, 360deg)); opacity: 0.25; }
+}
+
+/* Dibujos de las pantallas vacias (ilustracionHtml) */
+:root[data-ui] .ilustracion { display: block; width: 84px; height: 84px; margin: 0 auto 6px; }
+:root[data-ui] .ilustracion .t { fill: none; stroke: var(--c-t3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-ui] .ilustracion .ac { fill: var(--c-ac-suave); stroke: var(--c-ac); stroke-width: 1.6; }
+:root[data-ui] .ilustracion .ac-l { fill: none; stroke: var(--c-ac); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-ui] .vacio-ilustrado { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; text-align: center; }
+
+/* Modo privado: cifra de ejemplo difuminada (nunca la real; cartera.js). */
+:root[data-ui] .cifra-privada {
+  display: inline-block;
+  filter: blur(0.3em);
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0.85;
+}
+@media (forced-colors: active) {
+  :root[data-ui] .cifra-privada { filter: none; visibility: hidden; }
+}
 
 /* Destello de un precio en vivo (flashNode): dos animaciones iguales por
    sentido para que cambiar de una a otra la reinicie sin recalcular nada.

@@ -953,6 +953,8 @@ function normalizeAppearancePrefs(prefs, hasStoredTheme = true) {
   prefs.hideOnOpen = prefs.hideOnOpen === true;
   prefs.groupSmall = prefs.groupSmall !== false;
   prefs.homeBlocks = normalizeHomeBlocks(prefs.homeBlocks);
+  prefs.compararBtc = prefs.compararBtc === true;
+  prefs.fichaVelas = prefs.fichaVelas === true;
   prefs.avatarTipo = pick(prefs.avatarTipo, APARIENCIA.avatares);
   prefs.avatarEmoji = pick(prefs.avatarEmoji, APARIENCIA.emojis);
   prefs.avatarFoto = fotoAvatarValida(prefs.avatarFoto) ? prefs.avatarFoto : "";

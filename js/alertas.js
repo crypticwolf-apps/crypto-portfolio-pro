@@ -317,7 +317,7 @@ function renderAlertsPanel() {
     return;
   }
   if (!state.alerts.length) {
-    box.innerHTML = `<p class="movers-empty">${escapeHtml(t("alertsPanel.empty"))}</p>`;
+    box.innerHTML = `<div class="vacio-ilustrado">${ilustracionHtml("alertas")}<p class="movers-empty">${escapeHtml(t("alertsPanel.empty"))}</p></div>`;
     return;
   }
 
@@ -369,6 +369,7 @@ function maybeFireTpAlerts(row, previousPrice) {
       });
       showToast(t("alerts.targetHitTitle"), body, "positive");
       pushActivity(t("alerts.targetHitActivity"), body, "positive");
+      celebrarObjetivo();
     }
   });
 }

@@ -607,6 +607,50 @@ function animarCifra(clave, valor, pintar, firma = firmaCifras()) {
   estado.raf = requestAnimationFrame(paso);
 }
 
+// ── Celebracion al alcanzar un objetivo (TP) ──
+// Confeti breve (unos 2 s) del color de acento, verde y oro. Solo mueve
+// transform y opacidad (no repinta la pagina). Nada si el sistema pide menos
+// movimiento o la app no esta a la vista; una sola a la vez.
+let celebrando = false;
+function celebrarObjetivo() {
+  if (celebrando || document.hidden || menosMovimiento?.matches) {
+    return;
+  }
+  celebrando = true;
+  const capa = document.createElement("div");
+  capa.className = "confeti";
+  capa.setAttribute("aria-hidden", "true");
+  const colores = ["var(--c-ac)", "var(--c-pos)", "#E3C27A", "#6EA8FE", "#FF8A70"];
+  for (let i = 0; i < 48; i += 1) {
+    const pieza = document.createElement("i");
+    pieza.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+    pieza.style.background = colores[i % colores.length];
+    pieza.style.animationDelay = `${(Math.random() * 0.4).toFixed(2)}s`;
+    pieza.style.setProperty("--giro", `${Math.round(Math.random() * 720 - 360)}deg`);
+    pieza.style.setProperty("--deriva", `${Math.round(Math.random() * 140 - 70)}px`);
+    capa.appendChild(pieza);
+  }
+  document.body.appendChild(capa);
+  window.setTimeout(() => {
+    capa.remove();
+    celebrando = false;
+  }, 2400);
+}
+
+// ── Dibujos de las pantallas vacias ──
+// Linea sencilla en gris con un detalle del color de acento (siguen al tema).
+const ILUSTRACIONES = {
+  cartera: '<rect class="t" x="14" y="32" width="60" height="42" rx="8"/><path class="t" d="M14 42h60"/><rect class="t" x="54" y="48" width="24" height="14" rx="5"/><circle class="ac" cx="70" cy="24" r="12"/><path class="ac-l" d="M70 18v12M64 24h12"/>',
+  operaciones: '<path class="t" d="M24 14h48v66l-8-5-8 5-8-5-8 5-8-5-8 5z"/><path class="t" d="M34 30h28M34 40h28M34 50h16"/><circle class="ac" cx="66" cy="62" r="11"/><path class="ac-l" d="M66 56v12M61 63l5 5 5-5"/>',
+  alertas: '<path class="t" d="M30 62V44a18 18 0 0 1 36 0v18l6 8H24z"/><path class="t" d="M42 76a6 6 0 0 0 12 0"/><circle class="ac" cx="66" cy="26" r="9"/>',
+  noticias: '<rect class="t" x="16" y="20" width="56" height="56" rx="8"/><path class="t" d="M72 34h8v34a8 8 0 0 1-8 8"/><rect class="ac" x="26" y="30" width="20" height="16" rx="3"/><path class="t" d="M52 32h10M52 42h10M26 56h36M26 64h28"/>',
+  plan: '<circle class="t" cx="44" cy="52" r="28"/><circle class="t" cx="44" cy="52" r="17"/><circle class="ac" cx="44" cy="52" r="6"/><path class="ac-l" d="M44 52l26-26M62 24h10v10"/>'
+};
+function ilustracionHtml(tipo) {
+  const trazo = ILUSTRACIONES[tipo];
+  return trazo ? `<svg class="ilustracion" viewBox="0 0 96 96" aria-hidden="true" focusable="false">${trazo}</svg>` : "";
+}
+
 // Al llegar la letra de la app (Inter) cambian los anchos: se vuelve a medir.
 if (typeof document !== "undefined" && document.fonts?.addEventListener) {
   document.fonts.addEventListener("loadingdone", () => {

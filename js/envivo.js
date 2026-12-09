@@ -515,6 +515,7 @@ function updateRowPriceCells(rowId, direction) {
   const changeValue = Number.isFinite(row.priceChange24h) ? row.priceChange24h : null;
 
   containers.forEach((container) => {
+    actualizarBarraTp(container, metrics);
     const set = (role, apply) => {
       const node = container.querySelector(`[data-role='${role}']`);
       if (node) {
@@ -529,9 +530,9 @@ function updateRowPriceCells(rowId, direction) {
       setText(node, changeValue === null ? "--" : formatSignedPercent(changeValue));
       node.className = `numeric ${toneClass(changeValue || 0)}`;
     });
-    set("rowValue", (node) => { setText(node, maskedCurrency(metrics.currentValue)); });
+    set("rowValue", (node) => { ponerCifra(node, metrics.currentValue); });
     set("rowPnlAbs", (node) => {
-      node.textContent = maskedSignedCurrency(metrics.pnlUsd);
+      ponerCifra(node, metrics.pnlUsd, { signo: true });
       node.className = `money ${toneClass(metrics.pnlUsd)}`;
     });
     set("rowPnlPct", (node) => {

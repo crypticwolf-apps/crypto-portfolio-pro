@@ -106,6 +106,24 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   `content-visibility: auto` (por eso, medidas con la página sin desplazar
   pueden dar textos "pisados" que no existen: comprobar haciendo scroll).
   Medir con la CPU frenada ×4 (CDP `Emulation.setCPUThrottlingRate`).
+- **Nombres globales repetidos:** los scripts comparten el ámbito global. Si
+  dos ficheros declaran la misma `const`/`let`/`function` de primer nivel
+  (pasó con `DIA_MS` en historial.js y copia.js), el segundo script entero
+  falla ("Identifier ... has already been declared") y todo lo que declara
+  queda sin definir. Antes de añadir un nombre global, buscarlo en `js/`.
+- **Lo que depende del historial (calendario, reparto en el tiempo):** se
+  pinta con firma por minuto (`firmaEvolucion` en analitica.js); repintarlo en
+  cada tick subió el escritorio de 25 a 37 ms por tick. Las barras al TP se
+  mueven con `transform: scaleX(var(--p))`, no con `width`.
+- **Historial siempre pide `bitcoin`** (`monedasConHistorial`), para la
+  comparación "vs BTC" del gráfico del saldo, aunque no esté en la cartera.
+- **Velas de la ficha:** CoinGecko `coins/{id}/ohlc` (ruta permitida en
+  `api/cg.js`, caché como `market_chart`). Pasan por el límite de peticiones
+  de `fetchJson`, así que pueden tardar unos segundos en aparecer.
+- **Modo privado:** las cifras propias se pintan con un importe fijo de
+  ejemplo (`CIFRA_EJEMPLO`) difuminado (`.cifra-privada`): el importe real
+  nunca está en el DOM. Usar `maskedCurrencyHtml`/`ponerCifra` para cifras
+  nuevas; en los textos y el cursor de los gráficos sigue saliendo "••••".
 - **Simulador de WebSocket de Playwright:** guarda los mensajes dentro de la
   página y la memoria sube sola; para buscar fugas, generar los ticks dentro
   de la app (`applyLiveTick`).
@@ -163,7 +181,7 @@ Portafolio en el centro del menú inferior.
 - **Acciones rápidas:** Más ⋯ (abre el menú de acciones) · Comprar · Vender ·
   Activo + (en escritorio, "Más acciones").
 - **Menú de acciones:** Añadir alerta · Añadir billetera · Descargar PDF ·
-  Compartir PDF · Guardar copia · Restaurar copia. (El CSV se quitó: la copia
+  Compartir PDF · Compartir imagen · Guardar copia · Restaurar copia. (El CSV se quitó: la copia
   de seguridad lo sustituye entero.)
 - **Copia de seguridad** (`js/copia.js`, Ajustes → Copia de seguridad y
   exportar): un JSON con posiciones, operaciones, alertas, billeteras, plan,
@@ -194,6 +212,23 @@ Portafolio en el centro del menú inferior.
   saldo que cuenta hasta el valor nuevo; esqueletos en el primer arranque;
   imagen de perfil en Apariencia: iniciales, emoji o foto (recortada a 128 px
   en JPEG, en `prefs.avatarFoto`, así que viaja en la copia de seguridad).
+- **Mejoras visuales (v37):** objetivos TP como líneas discontinuas en el
+  gráfico de la ficha (si caen fuera de la escala, se nombran en la leyenda);
+  velas japonesas en la ficha (`prefs.fichaVelas`, CoinGecko `ohlc`); rango
+  del día (barra mínimo-máximo 24 h con el precio actual) en lugar de las
+  filas de máximo y mínimo; pantalla completa del gráfico del saldo y del de
+  la ficha (solo con su botón: girar el móvil ya da el diseño a dos
+  columnas); calendario de rendimiento (Analítica, últimos 3 meses, Dietz
+  diario con `rentabilidadPeriodo`; CoinGecko da un punto cada 12 h en 3M);
+  reparto en el tiempo (áreas apiladas, 6 monedas y "Otros"); comparación
+  "vs BTC" en el saldo (`prefs.compararBtc`); barra fina al siguiente TP en
+  la lista de Inicio y en la tabla; modo privado difuminado; cabecera que se
+  encoge al bajar en móvil (scroll-driven, sin JS; muestra el avatar en la
+  barra fija); confeti al alcanzar un TP (`celebrarObjetivo`, respeta "menos
+  movimiento"); pantallas vacías con dibujo (`ilustracionHtml`); tarjeta
+  para compartir (`js/tarjeta.js`, PNG 1080×1350 sin importes, desde el menú
+  de acciones rápidas). En escritorio, calendario y reparto tienen su banda
+  (`data-esc-hueco="evolucion"`).
 - **Plan (móvil):** cada activo con su logo, cantidad y precio medio cortos, y
   una barra del precio medio al objetivo más alto con el siguiente objetivo.
 - **Noticias:** etiqueta "Impacto alto / medio / bajo" y separadores por día
@@ -228,6 +263,9 @@ Portafolio en el centro del menú inferior.
   y claves privadas se detectan, se borran del campo y se avisa.
 
 ## Pendiente
+
+- **Mejorar el PDF** (lo pidió el usuario dejarlo para otra sesión): revisar
+  su diseño y contenido antes de tocarlo y proponer los cambios.
 
 - **Lo que el usuario NO quiere (no proponerlo):** notificaciones del sistema,
   botón de deshacer, informe fiscal, sincronizar entre dispositivos y más redes

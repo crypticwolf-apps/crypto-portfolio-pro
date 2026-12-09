@@ -209,10 +209,21 @@
    operaciones, plan, noticias) no se recalcula ni se pinta en cada tick de
    precios hasta que se acerca al hacer scroll. El navegador recuerda el alto
    de cada banda (auto) para que la barra de scroll no salte. */
-:root[data-ui] body.es-escritorio :is(.esc-analisis, [data-esc-hueco="posiciones"], [data-esc-hueco="mapa"], [data-esc-hueco="operaciones"], [data-esc-hueco="plan"], [data-esc-hueco="noticias"]) {
+:root[data-ui] body.es-escritorio :is(.esc-analisis, [data-esc-hueco="posiciones"], [data-esc-hueco="mapa"], [data-esc-hueco="evolucion"], [data-esc-hueco="operaciones"], [data-esc-hueco="plan"], [data-esc-hueco="noticias"]) {
   content-visibility: auto;
   contain-intrinsic-size: auto 720px;
 }
+
+/* Calendario | reparto en el tiempo, en una fila. */
+:root[data-ui] .esc-evolucion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esc-hueco);
+  align-items: stretch;
+  min-width: 0;
+}
+:root[data-ui] .esc-evolucion .panel { display: flex; flex-direction: column; }
+:root[data-ui] .esc-evolucion .reparto-grafico { height: 220px; }
 
 /* Mapa de la cartera: a todo el ancho y con altura fija. */
 :root[data-ui] .esc-banda .mapa { aspect-ratio: auto; height: clamp(260px, 22vw, 380px); max-height: none; }

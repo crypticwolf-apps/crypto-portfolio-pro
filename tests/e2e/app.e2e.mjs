@@ -140,6 +140,8 @@ function respuestaCoinGecko(ruta) {
   if (ruta === "search") return { coins: [{ id: "solana", name: "Solana", symbol: "SOL", thumb: "", market_cap_rank: 5 }] };
   if (ruta === "simple/price") return { bitcoin: { usd: 60000, eur: 55200 } };
   if (/market_chart/.test(ruta)) return { prices: Array.from({ length: 30 }, (_, j) => [Date.now() - j * 86400000, 100 + j]) };
+  // Velas: 40 periodos de 4 h alrededor de 60.000.
+  if (/\/ohlc$/.test(ruta)) return Array.from({ length: 40 }, (_, i) => { const o = 60000 * (1 + Math.sin(i / 3) / 30); const c = o * (1 + Math.cos(i) / 50); return [Date.now() - (40 - i) * 4 * 3600000, o, Math.max(o, c) * 1.01, Math.min(o, c) * 0.99, c]; });
   if (/\/history$/.test(ruta)) return { market_data: { current_price: { usd: 58000, eur: 53000 } } };
   if (ruta === "coins/bitcoin") return FICHA_BTC;
   if (/^coins\/[^/]+$/.test(ruta)) return { id: ruta.split("/")[1], platforms: ruta.endsWith("pepe") ? { ethereum: PEPE } : {} };
@@ -482,7 +484,35 @@ async function recorridoCompleto(navegador, url, ancho) {
     const ops = await page.evaluate(() => [...document.querySelectorAll("#mobileSortSelect option")].map((o) => o.value));
     for (const o of ops) { await page.selectOption("#mobileSortSelect", o); await page.waitForTimeout(120); }
   });
-  await paso(g, "modo privacidad", app, async () => { await page.click("#toggleBalanceBtn"); await page.waitForTimeout(250); await page.click("#toggleBalanceBtn"); });
+  await paso(g, "modo privacidad: cifras principales difuminadas, sin el importe real en la pagina", app, async () => {
+    await page.click('[data-tab-target="home"]'); await page.waitForTimeout(200);
+    const real = await page.evaluate(() => formatCurrency(buildSnapshot().totals.currentValue));
+    await page.click("#toggleBalanceBtn"); await page.waitForTimeout(300);
+    const r = await page.evaluate((real) => ({
+      saldo: !!document.querySelector("#mainValue .cifra-privada"),
+      lista: document.querySelectorAll("#portfolioMobileList .fila-activo-valor .cifra-privada").length,
+      filtro: getComputedStyle(document.querySelector("#mainValue .cifra-privada")).filter,
+      realVisible: document.body.innerText.includes(real),
+      lector: document.querySelector("#mainValue .cifra-privada")?.getAttribute("aria-label")
+    }), real);
+    await page.click("#toggleBalanceBtn"); await page.waitForTimeout(300);
+    const vuelta = await page.evaluate(() => !document.querySelector("#mainValue .cifra-privada") && /\d/.test(document.getElementById("mainValue").textContent));
+    if (!r.saldo || r.lista < 2 || !/blur/.test(r.filtro) || r.realVisible || !r.lector || !vuelta) throw new Error(JSON.stringify({ ...r, vuelta }));
+  });
+  await paso(g, "inicio: barra hacia el siguiente objetivo en los activos con TP", app, async () => {
+    const r = await page.evaluate(() => [...document.querySelectorAll("#portfolioMobileList .barra-tp")].map((b) => b.title));
+    if (!r.length || !r.every((x) => /TP\d|objetivos/.test(x))) throw new Error(JSON.stringify(r));
+  });
+  await paso(g, "celebracion al alcanzar un objetivo: confeti breve que se quita solo", app, async () => {
+    const n = await page.evaluate(() => { celebrarObjetivo(); return document.querySelectorAll(".confeti i").length; });
+    await page.waitForTimeout(2700);
+    const queda = await page.evaluate(() => !!document.querySelector(".confeti"));
+    if (n < 20 || queda) throw new Error(JSON.stringify({ n, queda }));
+  });
+  await paso(g, "tarjeta para compartir: una imagen PNG sin importes", app, async () => {
+    const r = await page.evaluate(async () => { const blob = await crearTarjeta(); return { tipo: blob.type, kb: Math.round(blob.size / 1024) }; });
+    if (r.tipo !== "image/png" || r.kb < 15) throw new Error(JSON.stringify(r));
+  });
   await paso(g, "apariencia: claro, automatico (sigue al sistema) y oscuro en negro puro", app, async () => {
     await page.click('[data-tab-target="more"]'); await page.waitForTimeout(300);
     const tema = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name="theme-color"]').content]);
@@ -641,6 +671,16 @@ async function casosSueltos(navegador, url) {
   const g = "arranque";
   // Primera vez: sin nada guardado, con la cartera de demostracion.
   const virgen = await abrirApp(navegador, url, { sembrar: false });
+  await paso(g, "cartera vacia: dibujo y boton para empezar", virgen, async (page) => {
+    const r = await page.evaluate(() => {
+      const antes = { rows: state.rows, trades: state.trades };
+      state.rows = []; state.trades = []; renderAll();
+      const res = { dibujo: !!document.querySelector(".lista-vacia .ilustracion"), boton: !!document.querySelector('.lista-vacia [data-action="empty-add"]') };
+      state.rows = antes.rows; state.trades = antes.trades; renderAll();
+      return res;
+    });
+    if (!r.dibujo || !r.boton) throw new Error(JSON.stringify(r));
+  });
   await paso(g, "primera apertura sin datos guardados", virgen, async (page) => {
     const n = await page.evaluate(() => document.querySelectorAll("#portfolioMobileList .fila-activo").length);
     if (!n) throw new Error("no se pinto ninguna posicion");
@@ -725,8 +765,9 @@ async function casosSueltos(navegador, url) {
   await paso(g, "ocultar saldos al abrir: la app arranca en privado", virgen, async (page) => {
     await page.evaluate(() => { state.prefs.hideOnOpen = true; state.prefs.hideBalance = false; savePreferences(); });
     await page.reload(); await page.waitForTimeout(2500);
-    const v = await page.evaluate(() => document.getElementById("mainValue").textContent);
-    if (!/•/.test(v) || /\d/.test(v)) throw new Error("saldo visible: " + v);
+    // En privado el saldo es una cifra de ejemplo difuminada, nunca la real.
+    const v = await page.evaluate(() => ({ privada: !!document.querySelector("#mainValue .cifra-privada"), texto: document.getElementById("mainValue").textContent, real: formatCurrency(buildSnapshot().totals.currentValue) }));
+    if (!v.privada || v.texto.includes(v.real)) throw new Error("saldo visible: " + JSON.stringify(v));
   });
   await virgen.ctx.close();
   // Proxy propio caido: debe reintentar contra CoinGecko directo y pintar precio.
@@ -1189,6 +1230,49 @@ async function casosCopiaHistorial(navegador, url) {
     if (!pedida || !/\+2\d[.,]\d+%/.test(r.chip) || !/1 mes/.test(r.texto) || !r.sube) throw new Error(JSON.stringify({ pedida, ...r }));
     await page.click("#assetDetailScreen [data-detail-close]");
     await page.waitForTimeout(400);
+  });
+  await paso(g, "inicio: comparar con BTC y grafico a pantalla completa", app, async (page) => {
+    await page.click("#leyendaSaldo [data-comparar-btc]"); await page.waitForTimeout(300);
+    const btc = await page.evaluate(() => !!document.querySelector("#graficoSaldo path.grafico-tercera"));
+    await page.click("#leyendaSaldo [data-grafico-completo]"); await page.waitForTimeout(400);
+    const completo = await page.evaluate(() => { const svg = document.querySelector(".grafico-completo .grafico-completo-caja svg"); return svg ? { alto: Number(svg.getAttribute("height")), btc: !!svg.querySelector(".grafico-tercera") } : null; });
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    const cerrado = await page.evaluate(() => !document.querySelector(".grafico-completo"));
+    await page.click("#leyendaSaldo [data-comparar-btc]"); await page.waitForTimeout(200);
+    if (!btc || !completo || completo.alto < 300 || !completo.btc || !cerrado) throw new Error(JSON.stringify({ btc, completo, cerrado }));
+  });
+  await paso(g, "ficha: objetivos, rango del dia y velas (tambien a pantalla completa)", app, async (page) => {
+    await page.click('#portfolioMobileList [data-card-row="r-btc"]'); await page.waitForTimeout(600);
+    try {
+      const r = await page.evaluate(() => ({
+        objetivo: /TP\d/.test(document.querySelector("#assetDetailScreen [data-detail-role='leyenda']").textContent),
+        rango: !!document.querySelector("#assetDetailScreen .rango-dia-barra")
+      }));
+      await page.click("#assetDetailScreen [data-grafico-velas]");
+      await page.waitForFunction(() => document.querySelectorAll("#assetDetailScreen .grafico-velas .vela").length >= 20, null, { timeout: 12000 }).catch(() => {});
+      const velas = await page.evaluate(() => document.querySelectorAll("#assetDetailScreen .grafico-velas .vela").length);
+      await page.click("#assetDetailScreen [data-grafico-completo]"); await page.waitForTimeout(400);
+      const completo = await page.evaluate(() => document.querySelectorAll(".grafico-completo .grafico-velas .vela").length);
+      await page.click(".grafico-completo [data-cerrar-completo]"); await page.waitForTimeout(200);
+      await page.click("#assetDetailScreen [data-grafico-velas]"); await page.waitForTimeout(200);
+      if (!r.objetivo || !r.rango || velas < 20 || completo < 20) throw new Error(JSON.stringify({ ...r, velas, completo }));
+    } finally {
+      await page.evaluate(() => closeAssetDetail());
+      await page.waitForTimeout(400);
+    }
+  });
+  await paso(g, "analitica: calendario de los ultimos 3 meses y reparto en el tiempo", app, async (page) => {
+    await page.click('[data-tab-target="analytics"]');
+    await page.waitForFunction(() => document.querySelectorAll("#calendarioRendimiento button.cal-dia").length > 30, null, { timeout: 12000 }).catch(() => {});
+    const r = await page.evaluate(() => ({
+      dias: document.querySelectorAll("#calendarioRendimiento button.cal-dia").length,
+      capas: document.querySelectorAll("#repartoTiempo svg.areas-apiladas path").length,
+      leyenda: [...document.querySelectorAll("#repartoTiempo .reparto-leyenda strong")].reduce((t, x) => t + parseFloat(x.textContent), 0)
+    }));
+    await page.locator("#calendarioRendimiento button.cal-dia").last().click(); await page.waitForTimeout(200);
+    const detalle = await page.evaluate(() => document.querySelector("#calendarioRendimiento .cal-detalle").textContent);
+    await page.click('[data-tab-target="home"]'); await page.waitForTimeout(300);
+    if (r.dias < 30 || r.capas < 2 || Math.abs(r.leyenda - 100) > 1 || !/%/.test(detalle)) throw new Error(JSON.stringify({ ...r, detalle }));
   });
   await paso(g, "ficha: tus compras sobre el grafico, con su leyenda", app, async (page) => {
     await page.click('#portfolioMobileList [data-card-row="r-btc"]');

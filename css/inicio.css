@@ -26,6 +26,25 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+/* La barra fija lleva la misma imagen, en pequeno. */
+:root[data-ui] .sticky-bar .sticky-bar-avatar { width: 28px; height: 28px; flex: 0 0 auto; font-size: 0.6875rem; }
+:root[data-ui] .sticky-bar .sticky-bar-avatar.con-emoji { font-size: 1rem; }
+/* Movil y tablet: al bajar, la cabecera grande se encoge y se desvanece
+   mientras entra la barra fija (animacion ligada al scroll; donde el
+   navegador no la admite, la cabecera simplemente sube con la pagina). */
+@supports (animation-timeline: view()) {
+  @media (max-width: 1099px) and (prefers-reduced-motion: no-preference) {
+    :root[data-ui] .tab-section.inicio > .inicio-cabecera {
+      transform-origin: left center;
+      animation: cabeceraEncoge linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@keyframes cabeceraEncoge {
+  to { opacity: 0; transform: translateY(14px) scale(0.9); }
+}
 :root[data-ui] .inicio-avatar.con-emoji { font-size: 1.375rem; letter-spacing: 0; line-height: 1; }
 :root[data-ui] .inicio-avatar.con-foto { background: var(--c-s2); overflow: hidden; }
 :root[data-ui] .inicio-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
@@ -452,6 +471,104 @@
   transform: translate(-50%, -50%);
   box-sizing: border-box;
 }
+/* ── Camino hacia el siguiente TP (lista y tabla) ── */
+:root[data-ui] .barra-tp {
+  display: block;
+  width: 72px;
+  max-width: 100%;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: var(--r-pill);
+  background: var(--c-s3);
+  overflow: hidden;
+}
+/* Se llena con una escala (no con el ancho): con los precios en vivo cada
+   tick la mueve y animar el ancho recalculaba el diseno en cada fotograma. */
+:root[data-ui] .barra-tp > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--c-ac); transform-origin: left center; transform: scaleX(var(--p, 0)); transition: transform 0.3s ease; }
+:root[data-ui] .barra-tp.hecho > i { background: var(--c-pos); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui] .barra-tp > i { transition: none; }
+}
+
+/* ── Graficos: objetivos (ficha) y "si hubieras comprado BTC" (Inicio) ── */
+:root[data-ui] .grafico-nivel { stroke: var(--c-t3); stroke-width: 1; stroke-dasharray: 2 4; }
+:root[data-ui] .grafico-nivel-txt { fill: var(--c-t2); font-size: 10px; font-weight: 600; font-family: var(--fuente); }
+:root[data-ui] .grafico-leyenda .leyenda-fuera { color: var(--c-ac); font-weight: 600; }
+:root[data-ui] .grafico-tercera { stroke: #F7931A; stroke-width: 1.6; opacity: 0.9; }
+:root[data-ui] .grafico-etiqueta-tercera { color: #F7931A; }
+:root[data-ui] .grafico-leyenda .leyenda-nivel { width: 14px; height: 0; border-top: 1px dashed var(--c-t3); background: none; }
+:root[data-ui] .grafico-leyenda .leyenda-btc { width: 14px; height: 2px; border-radius: 1px; background: #F7931A; }
+/* Leyenda con botones: comparar con BTC, velas y pantalla completa */
+:root[data-ui] .grafico-leyenda { align-items: center; }
+:root[data-ui] .grafico-leyenda .leyenda-items { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; flex: 1 1 auto; min-width: 0; }
+:root[data-ui] .grafico-leyenda .leyenda-herramientas { display: inline-flex; gap: 6px; margin-left: auto; }
+:root[data-ui] .leyenda-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--c-t2);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+:root[data-ui] .leyenda-boton[aria-pressed="true"] { border-color: #F7931A; color: var(--c-t1); background: rgba(247, 147, 26, 0.12); }
+:root[data-ui] .boton-grafico {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--c-s2);
+  color: var(--c-t2);
+  cursor: pointer;
+}
+:root[data-ui] .boton-grafico svg { width: 16px; height: 16px; }
+:root[data-ui] .boton-grafico[aria-pressed="true"] { background: var(--c-ac-suave); color: var(--c-ac); }
+:root[data-ui] .boton-grafico:focus-visible,
+:root[data-ui] .leyenda-boton:focus-visible { outline: 2px solid var(--c-ac); outline-offset: 2px; }
+/* Velas */
+:root[data-ui] .grafico-velas .vela line { stroke-width: 1; }
+:root[data-ui] .grafico-velas .vela.sube line { stroke: var(--c-pos); }
+:root[data-ui] .grafico-velas .vela.sube rect { fill: var(--c-pos); }
+:root[data-ui] .grafico-velas .vela.baja line { stroke: var(--c-neg); }
+:root[data-ui] .grafico-velas .vela.baja rect { fill: var(--c-neg); }
+:root[data-ui] .grafico-leyenda .leyenda-vela { width: 5px; height: 11px; border-radius: 1px; }
+:root[data-ui] .grafico-leyenda .leyenda-vela.sube { background: var(--c-pos); }
+:root[data-ui] .grafico-leyenda .leyenda-vela.baja { background: var(--c-neg); margin-left: -3px; }
+/* Pantalla completa */
+:root[data-ui] .grafico-completo {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--c-bg);
+  animation: veloEntra 0.18s ease;
+}
+:root[data-ui] .grafico-completo-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:root[data-ui] .grafico-completo-titulos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-ui] .grafico-completo-titulos strong { font-size: 1rem; font-weight: 600; }
+:root[data-ui] .grafico-completo-titulos small { font-size: 1.375rem; font-weight: 600; color: var(--c-t1); font-variant-numeric: tabular-nums; }
+:root[data-ui] .grafico-completo .grafico-completo-caja { flex: 1 1 auto; height: auto; min-height: 160px; margin: 0; }
+:root[data-ui] .grafico-completo .grafico-completo-caja svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root[data-ui] .grafico-completo .grafico-leyenda { margin: 0; }
+:root[data-ui] .grafico-completo-rangos { flex: 0 0 auto; }
+:root[data-ui] body.con-grafico-completo { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui] .grafico-completo { animation: none; }
+}
+
 /* ── Esqueletos de carga ──
    Siluetas que brillan mientras llegan los primeros precios o el historial
    (y los datos de mercado). Sin animacion si el sistema pide menos movimiento. */

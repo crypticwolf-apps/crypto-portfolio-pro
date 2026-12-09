@@ -326,6 +326,9 @@ const DEFAULT_PREFS = {
   copiaPospuesta: 0,
   // Imagen de la cabecera: iniciales del nombre, un emoji o una foto (JPEG
   // de 128 px en data URL; va en la copia de seguridad con los ajustes).
+  // Graficos: comparar el saldo con BTC y la ficha en velas.
+  compararBtc: false,
+  fichaVelas: false,
   avatarTipo: "iniciales",
   avatarEmoji: "🐺",
   avatarFoto: ""

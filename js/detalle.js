@@ -82,6 +82,9 @@ function closeAssetDetail() {
     return;
   }
   state.detailRowId = null;
+  if (graficoCompleto.tipo === "ficha") {
+    cerrarGraficoCompleto();
+  }
   hideOverlay(screen, 220, () => {
     screen.innerHTML = "";
     document.body.classList.remove("detail-open");
@@ -280,16 +283,49 @@ function repintarFichaConHistorial() {
   renderDetailChart(row);
 }
 
-// Grafico del precio: el de CoinGecko en el rango (historial.js) o, si no
-// esta, el que la app ha guardado de la posicion. Mas el precio de ahora.
-// La linea va en verde si el periodo sube y en rojo si baja.
-function renderDetailChart(row) {
-  const box = document.querySelector("#assetDetailScreen [data-detail-role='chart']");
-  if (!box || !row) {
-    return;
-  }
-  detailChartAt = Date.now();
+// Objetivos de venta de la posicion como lineas del grafico (los TP se ven
+// tambien en modo privado). El mas cercano de los que quedan por encima de
+// la escala sale en la leyenda: "↑ TP1 a +30%".
+function nivelesFicha(row) {
+  const metrics = computeRowMetrics(row);
+  const ahora = metrics.currentPrice;
+  return [["TP1", metrics.tp1], ["TP2", metrics.tp2], ["TP3", metrics.tp3]]
+    .filter(([, valor]) => valor > 0)
+    .map(([nombre, valor]) => ({
+      valor,
+      etiqueta: `${nombre} ${formatCurrency(valor, digitosPrecioCorto(valor))}`,
+      fuera: ahora > 0 ? t("ficha.objetivoFuera", { tp: nombre, pct: formatSignedPercent((valor / ahora - 1) * 100) }) : nombre
+    }));
+}
+
+// Grafico de la ficha para una caja de ancho x alto. En linea: el precio de
+// CoinGecko en el rango (historial.js) o, si no esta, el que la app ha
+// guardado de la posicion, mas el precio de ahora; verde si el periodo sube y
+// rojo si baja, con tus compras y ventas, tu precio medio y tus objetivos. En
+// velas (si se eligen y ya han llegado): una vela por periodo. Devuelve
+// { grafico, opciones, leyenda } o null si no hay datos.
+function graficoFicha(row, ancho, alto = 150, id = "graficoFicha") {
   const range = DETAIL_RANGES.find((r) => r.key === state.detailRange) || DETAIL_RANGES[0];
+  const precioTxt = (v) => formatCurrency(v, getPriceDigits(v));
+  if (state.prefs.fichaVelas && row.coinId) {
+    const velas = velasDeFicha(row, range.key);
+    if (velas) {
+      return {
+        grafico: velasSvg(velas, ancho, { height: alto, label: t("detail.evolution") }),
+        opciones: {
+          valor: (punto) => precioTxt(punto.value),
+          extra: (punto) => {
+            const v = punto.vela;
+            const pct = v && v.o > 0 ? (v.c / v.o - 1) * 100 : null;
+            return Number.isFinite(pct) ? { texto: formatSignedPercent(pct), tono: toneClass(pct) } : null;
+          },
+          detalle: (punto) => (punto.vela ? t("ficha.velaDetalle", { o: precioTxt(punto.vela.o), h: precioTxt(punto.vela.h), l: precioTxt(punto.vela.l) }) : "")
+        },
+        leyenda: [`<span><i class="leyenda-vela sube"></i><i class="leyenda-vela baja"></i>${escapeHtml(t("ficha.leyendaVelas"))}</span>`]
+      };
+    }
+    // Mientras llegan las velas, la linea.
+  }
   const cutoff = Number.isFinite(range.ms) ? Date.now() - range.ms : 0;
   const reales = serieFicha(row, range.key);
   const points = reales
@@ -303,8 +339,7 @@ function renderDetailChart(row) {
     points.push({ at: Date.now(), value: current });
   }
   if (points.length < 3) {
-    box.innerHTML = `<div class="grafico-vacio">${escapeHtml(t("charts.emptyHistory"))}</div>`;
-    return;
+    return null;
   }
   const tono = points[points.length - 1].value >= points[0].value ? "sube" : "baja";
   // Tus compras y ventas de este activo (en su fecha y a su precio) y tu
@@ -316,27 +351,48 @@ function renderDetailChart(row) {
   const medioEtiqueta = medio > 0
     ? (state.prefs.hideBalance ? t("ficha.precioMedio") : `${t("ficha.precioMedio")} ${formatCurrency(medio, digitosPrecioCorto(medio))}`)
     : "";
-  const grafico = areaChartSvg(points, chartWidthOf(box), { label: t("detail.evolution"), id: "graficoFicha", tono, marcas, medio: medio > 0 ? medio : null, medioEtiqueta });
+  const grafico = areaChartSvg(points, ancho, { height: alto, label: t("detail.evolution"), id, tono, marcas, medio: medio > 0 ? medio : null, medioEtiqueta, niveles: nivelesFicha(row) });
+  const vistas = points[0].at;
+  const tipos = new Set(marcas.filter((m) => m.at >= vistas).map((m) => m.tipo));
+  const leyenda = [
+    tipos.has("compra") ? `<span><i class="leyenda-op compra"></i>${escapeHtml(t("ficha.leyendaCompra"))}</span>` : "",
+    tipos.has("venta") ? `<span><i class="leyenda-op venta"></i>${escapeHtml(t("ficha.leyendaVenta"))}</span>` : "",
+    grafico.html.includes("grafico-medio") ? `<span><i class="leyenda-medio"></i>${escapeHtml(t("ficha.precioMedio"))}</span>` : "",
+    grafico.nivelesVisibles ? `<span><i class="leyenda-nivel"></i>${escapeHtml(t("ficha.leyendaObjetivos"))}</span>` : "",
+    grafico.nivelFuera ? `<span class="leyenda-fuera">↑ ${escapeHtml(grafico.nivelFuera.fuera)}</span>` : ""
+  ].filter(Boolean);
+  return {
+    grafico,
+    leyenda,
+    opciones: {
+      // Precio de mercado: se ve tambien en modo privado.
+      valor: (punto) => precioTxt(punto.value),
+      extra: (punto, primero) => {
+        const pct = (punto.value / primero.value - 1) * 100;
+        return Number.isFinite(pct) ? { texto: formatSignedPercent(pct), tono: toneClass(pct) } : null;
+      }
+    }
+  };
+}
+
+function renderDetailChart(row) {
+  const box = document.querySelector("#assetDetailScreen [data-detail-role='chart']");
+  if (!box || !row) {
+    return;
+  }
+  detailChartAt = Date.now();
+  const resultado = graficoFicha(row, chartWidthOf(box));
   const leyenda = document.querySelector("#assetDetailScreen [data-detail-role='leyenda']");
   if (leyenda) {
-    const vistas = points[0].at;
-    const tipos = new Set(marcas.filter((m) => m.at >= vistas).map((m) => m.tipo));
-    const piezas = [
-      tipos.has("compra") ? `<span><i class="leyenda-op compra"></i>${escapeHtml(t("ficha.leyendaCompra"))}</span>` : "",
-      tipos.has("venta") ? `<span><i class="leyenda-op venta"></i>${escapeHtml(t("ficha.leyendaVenta"))}</span>` : "",
-      grafico.html.includes("grafico-medio") ? `<span><i class="leyenda-medio"></i>${escapeHtml(t("ficha.precioMedio"))}</span>` : ""
-    ].filter(Boolean);
-    leyenda.innerHTML = piezas.join("");
-    leyenda.hidden = !piezas.length;
+    pintarHtml(leyenda, `<span class="leyenda-items">${resultado ? resultado.leyenda.join("") : ""}</span>${resultado ? herramientasGraficoHtml("ficha", row) : herramientasGraficoHtml("ficha", row, { completa: false })}`);
+    leyenda.hidden = false;
   }
-  dibujarGrafico(box, grafico, {
-    // Precio de mercado: se ve tambien en modo privado.
-    valor: (punto) => formatCurrency(punto.value, getPriceDigits(punto.value)),
-    extra: (punto, primero) => {
-      const pct = (punto.value / primero.value - 1) * 100;
-      return Number.isFinite(pct) ? { texto: formatSignedPercent(pct), tono: toneClass(pct) } : null;
-    }
-  });
+  if (!resultado) {
+    box.innerHTML = `<div class="grafico-vacio">${escapeHtml(t("charts.emptyHistory"))}</div>`;
+    return;
+  }
+  dibujarGrafico(box, resultado.grafico, resultado.opciones);
+  redibujarGraficoCompleto("ficha");
 }
 
 function detailCell(label, value, tone = "", sub = "") {
@@ -374,7 +430,7 @@ function detailPositionBody(row, metrics) {
   const hasCost = metrics.investment > 0;
   return `
     <div class="ficha-posicion">
-      <strong class="ficha-posicion-valor">${maskedCurrency(metrics.currentValue)}</strong>
+      <strong class="ficha-posicion-valor">${maskedCurrencyHtml(metrics.currentValue)}</strong>
       ${hasCost ? `<span class="chip-cambio ${toneClass(metrics.pnlPct)}">${ICONO_FLECHA_CAMBIO}<span>${formatPercent(metrics.pnlPct)}</span></span>` : ""}
     </div>
     ${isWalletRow(row) ? `<p class="ficha-billetera">${walletBadgeHtml(row)}</p>` : ""}
@@ -446,6 +502,21 @@ function fechaCortaFicha(iso) {
     : "";
 }
 
+// Rango de las ultimas 24 h: minimo y maximo en los extremos de una barra y
+// una marca donde esta el precio ahora.
+function rangoDiaHtml(row, actual, price) {
+  const bajo = row.low24h;
+  const alto = row.high24h;
+  if (!Number.isFinite(bajo) || !Number.isFinite(alto) || !(alto > bajo)) {
+    return "";
+  }
+  const pos = actual > 0 ? Math.min(100, Math.max(0, ((actual - bajo) / (alto - bajo)) * 100)) : null;
+  return `<div class="rango-dia">
+    <div class="rango-dia-barra" role="img" aria-label="${escapeHtml(t("ficha.rangoAria", { pct: pos == null ? "--" : pos.toFixed(0) }))}">${pos == null ? "" : `<i style="left:${pos.toFixed(1)}%"></i>`}</div>
+    <div class="rango-dia-extremos"><span>${price(bajo)}</span><span>${price(alto)}</span></div>
+  </div>`;
+}
+
 function detailMarketBody(row) {
   const price = (value) => (Number.isFinite(value) ? escapeHtml(formatCurrency(value, getPriceDigits(value))) : "--");
   const info = infoDeMoneda(row);
@@ -466,15 +537,17 @@ function detailMarketBody(row) {
   const rows = [
     [t("ficha.capitalizacion"), Number.isFinite(row.marketCap) ? escapeHtml(formatCompactCurrency(row.marketCap)) : "--"],
     [t("detail.ranking"), Number.isFinite(row.marketCapRank) ? `#${row.marketCapRank}` : "--"],
-    [t("detail.high24h"), price(row.high24h)],
-    [t("detail.low24h"), price(row.low24h)],
+    ...(rangoDiaHtml(row, actual, price) ? [[t("ficha.rango24h"), rangoDiaHtml(row, actual, price), "ficha-fila-rango"]] : [
+      [t("detail.high24h"), price(row.high24h)],
+      [t("detail.low24h"), price(row.low24h)]
+    ]),
     [t("detail.volume24h"), Number.isFinite(row.volume24h) ? escapeHtml(formatCompactCurrency(row.volume24h)) : "--"],
     ...(ath ? [[t("ficha.ath"), ath]] : []),
     ...(atl ? [[t("ficha.atl"), atl]] : []),
     ...(fdv ? [[t("ficha.fdv"), fdv]] : []),
     [t("detail.priceSource"), `${escapeHtml(priceSourceLabel(row))}${row.lastPriceAt ? ` <small>· ${escapeHtml(formatRelativeTime(new Date(row.lastPriceAt).getTime()))}</small>` : ""}`]
   ];
-  return `<dl class="ficha-lista">${rows.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+  return `<dl class="ficha-lista">${rows.map(([label, value, clase]) => `<div${clase ? ` class="${clase}"` : ""}><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
 }
 
 // ── Suministro: en circulacion, total y maximo (con cuanto se ha emitido) ──

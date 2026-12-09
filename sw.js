@@ -5,7 +5,7 @@
 //  - APIs de precios .......... network-first; si la red falla se devuelve la
 //    última respuesta cacheada marcada con "X-SW-Fallback: 1" para que la app
 //    la etiquete como datos sin conexión (nunca como precio en tiempo real).
-const VERSION = "v36";
+const VERSION = "v37";
 const SHELL_CACHE = `crypto-portfolio-shell-${VERSION}`;
 const CDN_CACHE = `crypto-portfolio-cdn-${VERSION}`;
 const API_CACHE = `crypto-portfolio-api-${VERSION}`;
@@ -46,6 +46,7 @@ const APP_SHELL = [
   "./js/historial.js",
   "./js/exportar.js",
   "./js/copia.js",
+  "./js/tarjeta.js",
   "./js/billeteras.js",
   "./js/inicio.js",
   "./js/apariencia.js",

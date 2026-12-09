@@ -156,6 +156,7 @@ function renderNews() {
   if (!items.length) {
     box.innerHTML = `
       <div class="news-empty">
+        ${ilustracionHtml("noticias")}
         <strong>${escapeHtml(state.newsError ? t("news.errorTitle") : t("news.emptyTitle"))}</strong>
         <p>${escapeHtml(state.newsError ? t("news.errorText") : t("news.emptyText"))}</p>
         <button class="ghost-btn" type="button" data-news-action="retry">${escapeHtml(t("news.retry"))}</button>

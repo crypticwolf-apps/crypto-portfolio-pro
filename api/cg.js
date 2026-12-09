@@ -31,13 +31,14 @@ const ALLOWED = [
   /^coins\/[^/]+\/history$/,
   /^coins\/[^/]+\/market_chart$/,
   /^coins\/[^/]+\/market_chart\/range$/,
+  /^coins\/[^/]+\/ohlc$/,
   /^search$/,
   /^global$/,
 ];
 
 /** TTL (ms) y Cache-Control según el tipo de dato. */
 function cachePolicy(cgPath) {
-  if (/\/history$/.test(cgPath) || /\/market_chart(\/range)?$/.test(cgPath)) {
+  if (/\/history$/.test(cgPath) || /\/market_chart(\/range)?$/.test(cgPath) || /\/ohlc$/.test(cgPath)) {
     // Precio pasado: inmutable. Se cachea un año en CDN y navegador.
     return { ttlMs: 365 * 24 * 3600_000, header: 'public, max-age=31536000, immutable' };
   }

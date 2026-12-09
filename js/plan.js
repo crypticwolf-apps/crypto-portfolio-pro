@@ -269,7 +269,7 @@ function renderTpTool() {
   if (!box) return;
   const positions = getPlanPositions().filter((p) => p.tokens > 0);
   if (!positions.length) {
-    box.innerHTML = `<div class="panel plan-empty detail-empty"><strong>${escapeHtml(t("tp.emptyTitle"))}</strong><p>${escapeHtml(t("tp.emptyText"))}</p></div>`;
+    box.innerHTML = `<div class="panel plan-empty detail-empty">${ilustracionHtml("plan")}<strong>${escapeHtml(t("tp.emptyTitle"))}</strong><p>${escapeHtml(t("tp.emptyText"))}</p></div>`;
     return;
   }
   // Escritorio: el plan entero en una tabla, todo a la vista.

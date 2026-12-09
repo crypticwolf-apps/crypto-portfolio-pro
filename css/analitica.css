@@ -239,6 +239,71 @@
   background: linear-gradient(90deg, var(--c-neg), var(--c-s3) 50%, var(--c-pos));
 }
 
+/* ── Calendario de rendimiento ──
+   Semanas en columnas (lunes arriba). El color es el gris de la casilla con
+   una capa verde o roja encima, mas opaca cuanto mas se movio la cartera. */
+:root[data-ui] .cal-marco {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: ". meses" "semana rejilla";
+  gap: 4px 6px;
+  max-width: 560px;
+}
+:root[data-ui] .cal-meses,
+:root[data-ui] .cal-rejilla { display: grid; grid-template-columns: repeat(var(--cal-columnas, 14), minmax(0, 1fr)); gap: 3px; }
+:root[data-ui] .cal-meses { grid-area: meses; font-size: 0.6875rem; color: var(--c-t2); }
+:root[data-ui] .cal-meses span { min-width: 0; overflow: hidden; white-space: nowrap; }
+:root[data-ui] .cal-semana { grid-area: semana; display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 0.625rem; color: var(--c-t3); }
+:root[data-ui] .cal-semana span { display: flex; align-items: center; }
+:root[data-ui] .cal-rejilla { grid-area: rejilla; grid-template-rows: repeat(7, auto); }
+:root[data-ui] .cal-dia {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--c-s3);
+  isolation: isolate;
+  overflow: hidden;
+}
+:root[data-ui] .cal-dia.vacio { background: var(--c-s2); }
+:root[data-ui] button.cal-dia { cursor: pointer; }
+:root[data-ui] .cal-dia::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Un minimo para que se vea si el dia fue verde o rojo aunque se moviera poco. */
+  opacity: calc(0.22 + var(--fuerza, 0) * 0.7);
+}
+:root[data-ui] .cal-dia.sube::before { background: var(--c-pos); }
+:root[data-ui] .cal-dia.baja::before { background: var(--c-neg); }
+:root[data-ui] .cal-dia.elegido,
+:root[data-ui] .cal-dia:focus-visible { outline: 2px solid var(--c-t1); outline-offset: 1px; }
+:root[data-ui] .cal-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+:root[data-ui] .cal-detalle { margin: 0; font-size: 0.8125rem; color: var(--c-t2); min-width: 0; }
+:root[data-ui] .calendario-esqueleto { height: 150px; max-width: 560px; }
+
+/* ── Reparto en el tiempo ── */
+:root[data-ui] .reparto-grafico { position: relative; height: 180px; border-radius: var(--r-md); overflow: hidden; touch-action: pan-y; }
+:root[data-ui] .reparto-grafico svg { display: block; width: 100%; height: 100%; }
+:root[data-ui] .reparto-cursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--c-t1); pointer-events: none; }
+:root[data-ui] .reparto-fechas { position: relative; display: flex; justify-content: space-between; margin: 6px 0 10px; font-size: 0.6875rem; color: var(--c-t3); }
+:root[data-ui] .reparto-fechas[data-cursor]::after {
+  content: attr(data-cursor);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--c-t1);
+  font-weight: 600;
+}
+:root[data-ui] .reparto-leyenda { flex-direction: row; flex-wrap: wrap; gap: 8px 16px; margin: 0; }
+:root[data-ui] .reparto-item { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
+:root[data-ui] .reparto-item i { width: 8px; height: 8px; border-radius: 50%; }
+:root[data-ui] .reparto-esqueleto { height: 180px; }
+
 /* ── Por categoria ── */
 :root[data-ui] .category-block { display: flex; flex-direction: column; gap: 16px; }
 :root[data-ui] .category-row { display: flex; flex-direction: column; gap: 6px; }

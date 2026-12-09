@@ -93,6 +93,7 @@ function renderHomeGreeting() {
   }
   pintarAvatar(dom.inicioAvatar);
   pintarAvatar(document.getElementById("avatarMuestra"));
+  pintarAvatar(document.getElementById("stickyBarAvatar"));
 }
 
 // Imagen de la cabecera (y su muestra en Apariencia): iniciales, emoji o
@@ -243,12 +244,14 @@ function pintarSaldo(valor) {
     return;
   }
   if (state.prefs.hideBalance) {
-    dom.mainValue.innerHTML = '<span class="saldo-entero">••••••</span>';
+    // Cifra de ejemplo difuminada (cartera.js, CIFRA_EJEMPLO), nunca la real.
+    const ejemplo = moneyParts(CIFRA_EJEMPLO);
+    pintarHtml(dom.mainValue, `<span class="cifra-privada" role="img" aria-label="${escapeHtml(t("privado.oculto"))}"><span class="saldo-entero" aria-hidden="true">${escapeHtml(ejemplo.main)}</span><span class="saldo-resto" aria-hidden="true">${escapeHtml(ejemplo.rest)}</span></span>`);
   } else {
     const parts = moneyParts(valor);
     const entero = dom.mainValue.querySelector(".saldo-entero");
     const resto = dom.mainValue.querySelector(".saldo-resto");
-    if (entero && resto) {
+    if (entero && resto && !dom.mainValue.querySelector(".cifra-privada")) {
       setText(entero, parts.main);
       setText(resto, parts.rest);
     } else {
@@ -267,23 +270,37 @@ function pintarSaldo(valor) {
 //            Inicio, lo invertido)
 //   medio:   linea horizontal con su etiqueta (en la ficha, el precio medio)
 //   marcas:  puntos { at, valor, tipo: "compra" | "venta" } (tus operaciones)
-// El medio y las marcas solo amplian la escala si no aplastan la linea; si no
-// caben, el medio no se dibuja y la marca se pone sobre la linea.
-function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRelleno", tono = "", segunda = null, medio = null, medioEtiqueta = "", marcas = [] } = {}) {
+//   tercera: otra serie con los mismos instantes (en Inicio, "si hubieras
+//            comprado BTC")
+//   niveles: lineas de objetivo [{ valor, etiqueta, fuera }] (TP1..TP3); el
+//            mas cercano de los que no caben por arriba se devuelve en
+//            nivelFuera (la ficha lo pone en la leyenda: "TP1 a +30%")
+// El medio, los niveles y las marcas solo amplian la escala si no aplastan la
+// linea; si no caben, el medio no se dibuja y la marca se pone sobre la linea.
+function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRelleno", tono = "", segunda = null, tercera = null, medio = null, medioEtiqueta = "", marcas = [], niveles = [] } = {}) {
   const sampled = downsampleHistoryPoints(points, 140);
-  // La segunda serie se muestrea en los mismos instantes que la principal.
+  // La segunda y la tercera serie se muestrean en los mismos instantes.
   const conSegunda = Array.isArray(segunda) && segunda.length === points.length;
-  const indices = conSegunda ? new Map(points.map((p, i) => [p, i])) : null;
+  const conTercera = Array.isArray(tercera) && tercera.length === points.length;
+  const indices = conSegunda || conTercera ? new Map(points.map((p, i) => [p, i])) : null;
   const segundaMuestra = conSegunda ? sampled.map((p) => segunda[indices.get(p)]) : null;
+  const terceraMuestra = conTercera ? sampled.map((p) => tercera[indices.get(p)]) : null;
   const top = 10;
   const bottom = 8;
-  const values = sampled.map((point) => point.value).concat(segundaMuestra ? segundaMuestra.filter(Number.isFinite) : []);
+  const values = sampled.map((point) => point.value)
+    .concat(segundaMuestra ? segundaMuestra.filter(Number.isFinite) : [])
+    .concat(terceraMuestra ? terceraMuestra.filter(Number.isFinite) : []);
   let min = Math.min(...values);
   let max = Math.max(...values);
   const holgura = (max - min) * 0.35 || Math.abs(max) * 0.05;
   const cabe = (v) => Number.isFinite(v) && v >= min - holgura && v <= max + holgura;
   const medioVisible = cabe(medio);
-  const opcionales = [...marcas.map((m) => m.valor).filter(cabe), ...(medioVisible ? [medio] : [])];
+  const nivelesVisibles = niveles.filter((n) => cabe(n.valor));
+  // El objetivo mas cercano de los que quedan por encima de la escala.
+  const nivelFuera = niveles
+    .filter((n) => Number.isFinite(n.valor) && n.valor > max + holgura)
+    .sort((a, b) => a.valor - b.valor)[0] || null;
+  const opcionales = [...marcas.map((m) => m.valor).filter(cabe), ...(medioVisible ? [medio] : []), ...nivelesVisibles.map((n) => n.valor)];
   if (opcionales.length) {
     min = Math.min(min, ...opcionales);
     max = Math.max(max, ...opcionales);
@@ -306,6 +323,12 @@ function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRe
   const lineaSegunda = segundaMuestra
     ? `<path class="grafico-segunda" d="${trazo(sampled.map((p, i) => [xDe(p.at), yDe(segundaMuestra[i])]).filter((p) => Number.isFinite(p[1])))}" fill="none"></path>`
     : "";
+  const lineaTercera = terceraMuestra
+    ? `<path class="grafico-tercera" d="${trazo(sampled.map((p, i) => [xDe(p.at), yDe(terceraMuestra[i])]).filter((p) => Number.isFinite(p[1])))}" fill="none"></path>`
+    : "";
+  const lineasNiveles = nivelesVisibles.map((n) => `
+    <line class="grafico-nivel" x1="0" x2="${width}" y1="${yDe(n.valor).toFixed(1)}" y2="${yDe(n.valor).toFixed(1)}"></line>
+    <text class="grafico-nivel-txt" x="${width - 6}" y="${(yDe(n.valor) - 5).toFixed(1)}" text-anchor="end">${escapeHtml(n.etiqueta)}</text>`).join("");
   const lineaMedio = medioVisible
     ? `<line class="grafico-medio" x1="0" x2="${width}" y1="${yDe(medio).toFixed(1)}" y2="${yDe(medio).toFixed(1)}"></line>
        ${medioEtiqueta ? `<text class="grafico-medio-txt" x="6" y="${(yDe(medio) - 5).toFixed(1)}">${escapeHtml(medioEtiqueta)}</text>` : ""}`
@@ -329,13 +352,15 @@ function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRe
         </linearGradient>
       </defs>
       <path class="grafico-area" d="${area}" fill="url(#${id})"></path>
+      ${lineasNiveles}
       ${lineaMedio}
       ${lineaSegunda}
+      ${lineaTercera}
       <path class="grafico-linea" d="${line}" fill="none"></path>
       ${puntosMarcas}
       <circle class="grafico-punto" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="4.5"></circle>
     </svg>`;
-  return { html, puntos: sampled, xy, width, height, segunda: segundaMuestra };
+  return { html, puntos: sampled, xy, width, height, segunda: segundaMuestra, tercera: terceraMuestra, nivelesVisibles: nivelesVisibles.length, nivelFuera };
 }
 
 function chartWidthOf(box) {
@@ -406,26 +431,58 @@ function renderHomeChart(snapshot = null, { medir = false } = {}) {
   }
   const width = graficoMedida ? graficoMedida.ancho : chartWidthOf(box);
   const height = modoEscritorio() ? Math.max(150, graficoMedida ? graficoMedida.alto : 150) : 150;
-  // Con el saldo reconstruido, tambien lo invertido (linea discontinua).
+  // Con el saldo reconstruido, tambien lo invertido (linea discontinua) y,
+  // si se pide, "si hubieras comprado BTC" (linea naranja).
   const invertido = serie && Array.isArray(serie.invertido) && serie.invertido.some((v) => v > 0) ? serie.invertido : null;
+  const btc = serie && Array.isArray(serie.btc) ? serie.btc : null;
+  const conBtc = Boolean(btc && state.prefs.compararBtc);
   const leyenda = document.getElementById("leyendaSaldo");
   if (leyenda) {
-    pintarHtml(leyenda, invertido
-      ? `<span><i class="leyenda-saldo"></i>${escapeHtml(t("inicio.leyendaSaldo"))}</span><span><i class="leyenda-segunda"></i>${escapeHtml(t("inicio.leyendaInvertido"))}</span>`
-      : "");
-    leyenda.hidden = !invertido;
+    pintarHtml(leyenda, `
+      <span class="leyenda-items">
+        ${invertido || conBtc ? `<span><i class="leyenda-saldo"></i>${escapeHtml(t("inicio.leyendaSaldo"))}</span>` : ""}
+        ${invertido ? `<span><i class="leyenda-segunda"></i>${escapeHtml(t("inicio.leyendaInvertido"))}</span>` : ""}
+        ${btc ? `<button type="button" class="leyenda-boton" data-comparar-btc aria-pressed="${conBtc ? "true" : "false"}"><i class="leyenda-btc"></i>${escapeHtml(t("inicio.compararBtc"))}</button>` : ""}
+      </span>
+      ${herramientasGraficoHtml("saldo")}`);
+    leyenda.hidden = false;
   }
-  const firma = firmaGraficoSaldo(points, invertido, width, height);
+  const firma = firmaGraficoSaldo(points, invertido, width, height) + (conBtc ? `|btc${Math.round(btc[btc.length - 1])}` : "");
   if (box.dataset.firma === firma && box.querySelector("svg")) {
     return;
   }
   box.dataset.firma = firma;
-  dibujarGrafico(box, areaChartSvg(points, width, { label: t("inicio.graficoAria"), id: "graficoRelleno", height, segunda: invertido }), {
+  dibujarGrafico(box, areaChartSvg(points, width, { label: t("inicio.graficoAria"), id: "graficoRelleno", height, segunda: invertido, tercera: conBtc ? btc : null }), opcionesGraficoSaldo());
+  redibujarGraficoCompleto("saldo");
+}
+
+// Textos del grafico del saldo al tocarlo (tambien a pantalla completa).
+function opcionesGraficoSaldo() {
+  return {
     // El saldo respeta el modo privado; sin % porque el saldo incluye lo que
     // se mete y se saca.
     valor: (punto) => maskedCurrency(punto.value),
-    valor2: (v) => t("inicio.invertidoEn", { valor: maskedCurrency(v) })
-  });
+    valor2: (v) => t("inicio.invertidoEn", { valor: maskedCurrency(v) }),
+    valor3: (v) => t("inicio.conBtcEn", { valor: maskedCurrency(v) })
+  };
+}
+
+// Lo que se dibuja en el grafico del saldo (para la pantalla completa).
+function datosGraficoSaldo() {
+  const snap = buildSnapshot();
+  const serie = serieSaldoDelRango(state.prefs.homeRange, snap);
+  const points = serie
+    ? serie.puntos
+    : homeHistoryPoints(state.prefs.homeRange).map((point) => ({ at: new Date(point.at).getTime(), value: Number(point.total) }));
+  if (!serie && snap.totals.currentValue > 0) {
+    points.push({ at: Date.now(), value: snap.totals.currentValue });
+  }
+  if (points.length < 3) {
+    return null;
+  }
+  const invertido = serie && Array.isArray(serie.invertido) && serie.invertido.some((v) => v > 0) ? serie.invertido : null;
+  const btc = serie && Array.isArray(serie.btc) && state.prefs.compararBtc ? serie.btc : null;
+  return { points, invertido, btc };
 }
 
 // ── Resumen: hoy, invertido, mejor y peor de las ultimas 24 h ──
@@ -455,6 +512,7 @@ function renderSummary(snapshot) {
     {
       label: t("summary.investedShort"),
       value: maskedCurrency(snapshot.totals.investment),
+      html: maskedCurrencyHtml(snapshot.totals.investment),
       tone: "",
       sub: t(assets === 1 ? "inicio.unActivo" : "inicio.nActivos", { n: assets })
     },
@@ -479,7 +537,7 @@ function renderSummary(snapshot) {
     return `
     <div class="resumen-celda">
       <span class="resumen-etiqueta">${escapeHtml(cell.label)}</span>
-      <strong class="resumen-valor ${cell.tone} ${largoCifra(cell.value)}">${silueta ? esqueletoHtml("esqueleto-valor") : escapeHtml(cell.value)}</strong>
+      <strong class="resumen-valor ${cell.tone} ${largoCifra(cell.value)}">${silueta ? esqueletoHtml("esqueleto-valor") : cell.html || escapeHtml(cell.value)}</strong>
       <span class="resumen-sub">${silueta ? esqueletoHtml("esqueleto-sub") : escapeHtml(cell.sub)}</span>
     </div>
   `;
@@ -622,15 +680,63 @@ function assetRowHtml(row) {
         <span class="fila-activo-id">
           <span class="fila-activo-nombre">${escapeHtml(name)}${row.favorite ? '<span class="favorito" aria-hidden="true">★</span>' : ""}</span>
           <span class="fila-activo-sub">${qty}${walletBadgeHtml(row)}</span>
+          ${barraTpHtml(metrics)}
         </span>
         ${miniGraficoSvg(row.sparkline7d, { ancho: 56, alto: 26, clase: "fila-activo-mini" })}
         <span class="fila-activo-cifras">
-          <span class="fila-activo-valor" data-role="rowValue">${cargando ? esqueletoHtml("esqueleto-valor") : maskedCurrency(metrics.currentValue)}</span>
+          <span class="fila-activo-valor" data-role="rowValue">${cargando ? esqueletoHtml("esqueleto-valor") : maskedCurrencyHtml(metrics.currentValue)}</span>
           <span class="fila-activo-cambio ${metric.tone}" data-role="rowMetric">${cargando ? esqueletoHtml("esqueleto-sub") : escapeHtml(metric.text)}</span>
         </span>
       </button>
     </div>
   `;
+}
+
+// ── Camino hacia el siguiente objetivo (TP) ──
+// 0 % en el precio medio y 100 % en el siguiente TP sin alcanzar. null si la
+// posicion no tiene objetivos o aun no tiene precio.
+function progresoTp(metrics) {
+  const objetivos = [["TP1", metrics.tp1], ["TP2", metrics.tp2], ["TP3", metrics.tp3]].filter(([, v]) => v > 0);
+  const precio = metrics.currentPrice;
+  if (!objetivos.length || !(precio > 0)) {
+    return null;
+  }
+  const siguiente = objetivos.slice().sort((a, b) => a[1] - b[1]).find(([, v]) => precio < v);
+  if (!siguiente) {
+    return { pct: 100, hecho: true, titulo: t("inicio.tpTodos") };
+  }
+  const [nombre, valor] = siguiente;
+  const desde = metrics.entryPrice > 0 && metrics.entryPrice < valor ? metrics.entryPrice : 0;
+  const pct = Math.min(100, Math.max(0, ((precio - desde) / (valor - desde)) * 100));
+  return { pct, hecho: false, titulo: t("inicio.tpFalta", { tp: nombre, pct: formatSignedPercent((valor / precio - 1) * 100) }) };
+}
+
+// Barra fina bajo el nombre (lista de Inicio y tabla de escritorio).
+function barraTpHtml(metrics) {
+  const progreso = progresoTp(metrics);
+  if (!progreso) {
+    return "";
+  }
+  return `<span class="barra-tp${progreso.hecho ? " hecho" : ""}" data-role="rowTpBar" title="${escapeHtml(progreso.titulo)}" role="img" aria-label="${escapeHtml(progreso.titulo)}"><i style="--p:${(progreso.pct / 100).toFixed(3)}"></i></span>`;
+}
+
+// Con los precios en vivo la barra avanza sin repintar la fila.
+function actualizarBarraTp(nodo, metrics) {
+  const barra = nodo?.querySelector("[data-role='rowTpBar']");
+  const progreso = barra ? progresoTp(metrics) : null;
+  if (!barra || !progreso) {
+    return;
+  }
+  const escala = (progreso.pct / 100).toFixed(3);
+  const relleno = barra.firstElementChild;
+  if (relleno && relleno.style.getPropertyValue("--p") !== escala) {
+    relleno.style.setProperty("--p", escala);
+  }
+  barra.classList.toggle("hecho", progreso.hecho);
+  if (barra.title !== progreso.titulo) {
+    barra.title = progreso.titulo;
+    barra.setAttribute("aria-label", progreso.titulo);
+  }
 }
 
 // Cantidad de tokens para la lista: las enormes en formato corto (10 M).
@@ -654,6 +760,7 @@ function renderPortfolioMobile(rows) {
   if (!rows.length) {
     box.innerHTML = `
       <div class="lista-vacia">
+        ${ilustracionHtml("cartera")}
         <strong>${escapeHtml(t("table.emptyTitle"))}</strong>
         <p>${escapeHtml(t("table.emptyText"))}</p>
         <button class="boton-primario" type="button" data-action="empty-add">${escapeHtml(t("buttons.newPosition"))}</button>
@@ -676,7 +783,7 @@ function renderPortfolioMobile(rows) {
             <span class="fila-activo-sub">${escapeHtml(t("inicio.nActivos", { n: small.length }))}</span>
           </span>
           <span class="fila-activo-cifras">
-            <span class="fila-activo-valor" data-role="grupoValor">${maskedCurrency(total)}</span>
+            <span class="fila-activo-valor" data-role="grupoValor">${maskedCurrencyHtml(total)}</span>
             <span class="fila-activo-cambio" data-role="grupoAccion">${escapeHtml(t(grupoPequenosAbierto ? "inicio.ocultar" : "inicio.ver"))}</span>
           </span>
         </button>
@@ -711,9 +818,10 @@ function updateAssetRowLive(rowId, direction) {
   const metrics = computeRowMetrics(row);
   const value = node.querySelector("[data-role='rowValue']");
   if (value) {
-    setText(value, maskedCurrency(metrics.currentValue));
+    ponerCifra(value, metrics.currentValue);
     flashNode(value, direction);
   }
+  actualizarBarraTp(node, metrics);
   const metricNode = node.querySelector("[data-role='rowMetric']");
   if (metricNode) {
     const metric = listMetricOf(row, metrics);
@@ -729,7 +837,7 @@ function updateAssetRowLive(rowId, direction) {
         const groupRow = getRowById(item.dataset.cardRow);
         return sum + (groupRow ? computeRowMetrics(groupRow).currentValue : 0);
       }, 0);
-    setText(groupValue, maskedCurrency(total));
+    ponerCifra(groupValue, total);
   }
   return true;
 }

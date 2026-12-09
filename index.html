@@ -108,6 +108,7 @@
     <script src="./js/historial.js" defer></script>
     <script src="./js/exportar.js" defer></script>
     <script src="./js/copia.js" defer></script>
+    <script src="./js/tarjeta.js" defer></script>
     <script src="./js/billeteras.js" defer></script>
     <script src="./js/inicio.js" defer></script>
     <script src="./js/apariencia.js" defer></script>
@@ -176,6 +177,11 @@
           <span class="fab-option-text"><strong data-i18n="fab.sharePdf">Compartir PDF</strong><small data-i18n="fab.sharePdfDesc">Enviarlo sin descargarlo</small></span>
           <span class="fab-option-chevron" aria-hidden="true">›</span>
         </button>
+        <button class="fab-option" type="button" data-fab-action="tarjeta">
+          <span class="fab-option-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg></span>
+          <span class="fab-option-text"><strong data-i18n="fab.tarjeta">Compartir imagen</strong><small data-i18n="fab.tarjetaDesc">Tu cartera en porcentajes, sin importes</small></span>
+          <span class="fab-option-chevron" aria-hidden="true">›</span>
+        </button>
         <button class="fab-option" type="button" data-fab-action="copia">
           <span class="fab-option-icon positive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.5 7 10 4-1.5 7-5.6 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
           <span class="fab-option-text"><strong data-i18n="copia.guardar">Guardar copia</strong><small data-i18n="fab.copiaDesc">Todos tus datos en un archivo</small></span>
@@ -197,6 +203,7 @@
       </div>
 
       <div id="stickyBar" class="sticky-bar" aria-hidden="true">
+        <span class="inicio-avatar sticky-bar-avatar" id="stickyBarAvatar" aria-hidden="true"></span>
         <span class="sticky-bar-title" id="stickyBarName">Mi Portafolio</span>
         <span class="sticky-bar-sep" aria-hidden="true"></span>
         <span class="sticky-bar-value" id="stickyBarValue">--</span>
@@ -238,6 +245,7 @@
           <div class="esc-pila esc-pila-4" data-esc-hueco="analisis4"></div>
         </div>
         <div class="esc-banda" data-esc-hueco="mapa"></div>
+        <div class="esc-evolucion" data-esc-hueco="evolucion"></div>
         <div class="esc-banda" data-esc-hueco="operaciones"></div>
         <div class="esc-banda" data-esc-hueco="plan"></div>
         <div class="esc-banda" data-esc-hueco="noticias"></div>
@@ -394,6 +402,22 @@
             <span class="mapa-escala-ayuda" data-i18n="analitica.mapaAyuda">Tamano: peso en la cartera. Color: cambio en 24 h.</span>
             <span class="mapa-escala-barra" aria-hidden="true"><small>-8%</small><i></i><small>+8%</small></span>
           </div>
+        </section>
+
+        <!-- 2c. Calendario de rendimiento (ultimos 3 meses, dia a dia) -->
+        <section class="panel calendario-panel">
+          <div class="panel-heading compact-heading">
+            <h2 class="home-section-title" data-i18n="analitica.calendarioTitulo">Calendario de rendimiento</h2>
+          </div>
+          <div id="calendarioRendimiento" class="calendario"></div>
+        </section>
+
+        <!-- 2d. Reparto en el tiempo (ultimos 3 meses) -->
+        <section class="panel reparto-panel">
+          <div class="panel-heading compact-heading">
+            <h2 class="home-section-title" data-i18n="analitica.repartoTitulo">Reparto en el tiempo</h2>
+          </div>
+          <div id="repartoTiempo" class="reparto-tiempo"></div>
         </section>
 
         <!-- 3. Por categoria -->

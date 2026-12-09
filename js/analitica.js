@@ -307,7 +307,7 @@ function renderAnalyticsSummary(snapshot) {
   // ensena su silueta hasta que llegan.
   const cargando = saldoCargando(snapshot);
   let mainBlock = mainOk
-    ? `<strong class="as-main ${mainTone}">${maskedSignedCurrency(mainMoney)}</strong>${mainPct == null ? "" : `<span class="as-main-pct ${mainTone}">${formatSignedPercent(mainPct)}</span>`}`
+    ? `<strong class="as-main ${mainTone}">${maskedSignedCurrencyHtml(mainMoney)}</strong>${mainPct == null ? "" : `<span class="as-main-pct ${mainTone}">${formatSignedPercent(mainPct)}</span>`}`
     : `<strong class="as-main muted">—</strong>`;
   if (cargando) {
     mainBlock = `<strong class="as-main" aria-busy="true">${esqueletoHtml("esqueleto-saldo")}</strong>`;
@@ -324,8 +324,8 @@ function renderAnalyticsSummary(snapshot) {
   // los importes visibles. El coste solo-abierto vive en el desglose.
   const deployed = getDeployedCapital(snapshot);
   const secondary = [
-    { label: t("analytics.totalValue"), value: maskedCurrency(snapshot.totals.currentValue), hint: t("summary.hintValue"), espera: cargando },
-    { label: t("analytics.invested"), value: maskedCurrency(deployed), hint: t("summary.hintInvested") },
+    { label: t("analytics.totalValue"), value: maskedCurrency(snapshot.totals.currentValue), html: maskedCurrencyHtml(snapshot.totals.currentValue), hint: t("summary.hintValue"), espera: cargando },
+    { label: t("analytics.invested"), value: maskedCurrency(deployed), html: maskedCurrencyHtml(deployed), hint: t("summary.hintInvested") },
     { label: t("analytics.realizedPnl"), value: maskedSignedCurrency(realized), tone: toneClass(realized) }
   ];
   // En "Total" el porcentaje ya está en la cifra principal: no se repite aquí
@@ -343,7 +343,7 @@ function renderAnalyticsSummary(snapshot) {
         ${phrase ? `<p class="as-phrase">${escapeHtml(phrase)}</p>` : ""}
       </div>
       <div class="as-secondary">
-        ${secondary.map((s) => `<div class="as-sec ${s.muted ? "muted" : ""}"${s.hint ? ` title="${escapeHtml(s.hint)}"` : ""}><span>${escapeHtml(s.label)}</span><b class="${s.espera ? "" : s.tone || ""}">${s.espera ? esqueletoHtml("esqueleto-valor") : escapeHtml(String(s.value))}</b></div>`).join("")}
+        ${secondary.map((s) => `<div class="as-sec ${s.muted ? "muted" : ""}"${s.hint ? ` title="${escapeHtml(s.hint)}"` : ""}><span>${escapeHtml(s.label)}</span><b class="${s.espera ? "" : s.tone || ""}">${s.espera ? esqueletoHtml("esqueleto-valor") : s.html || escapeHtml(String(s.value))}</b></div>`).join("")}
       </div>
     </div>`);
   const main = box.querySelector(".as-main");
@@ -367,7 +367,7 @@ function renderAnalyticsActivityStats() {
   const box = document.getElementById("analyticsActivityStats");
   if (!box) return;
   if (!state.trades.length) {
-    pintarHtml(box, `<p class="movers-empty">${escapeHtml(t("analytics.noTrades"))}</p>`);
+    pintarHtml(box, `<div class="vacio-ilustrado">${ilustracionHtml("operaciones")}<p class="movers-empty">${escapeHtml(t("analytics.noTrades"))}</p></div>`);
     return;
   }
   // Solo los meses con compras o ventas (los ultimos 6 de un ano), el mas
@@ -767,3 +767,210 @@ function bindMapaCartera() {
   });
 }
 
+// ── Calendario de rendimiento ──
+// Un cuadro por dia de los ultimos 3 meses (semanas en columnas, de lunes a
+// domingo), verde si la cartera gano ese dia y rojo si perdio, mas intenso
+// cuanto mas (hasta CALENDARIO_TOPE). Tocar un dia dice su fecha y cuanto.
+const CALENDARIO_TOPE = 4; // % del dia con el color mas intenso
+let calendarioDias = new Map(); // clave del dia -> { dia, pct, delta }
+let calendarioElegido = null;
+
+// Huella de lo que pintan el calendario y el reparto: los precios pasados
+// guardados, la moneda, el modo privado, el numero de activos y el minuto.
+// Con el mismo minuto y los mismos datos no se rehacen (el tick de cada
+// segundo apenas mueve el dia de hoy).
+function firmaEvolucion(snapshot) {
+  const entrada = leerCacheSaldo()[`${state.prefs.currency}|${diasDeRango("3m")}`];
+  return [entrada?.at || 0, state.prefs.currency, state.prefs.hideBalance ? 1 : 0, snapshot.items.length, state.trades.length, historialSaldoCargando() ? 1 : 0, Math.floor(Date.now() / 60000)].join("|");
+}
+
+function renderCalendario(snapshot) {
+  const box = document.getElementById("calendarioRendimiento");
+  if (!box) {
+    return;
+  }
+  const firma = firmaEvolucion(snapshot);
+  if (box.dataset.firma === firma && box.firstChild) {
+    return;
+  }
+  box.dataset.firma = firma;
+  const dias = rendimientoDiario(snapshot);
+  if (!dias || !dias.length) {
+    calendarioDias = new Map();
+    pintarHtml(box, historialSaldoCargando()
+      ? esqueletoHtml("calendario-esqueleto")
+      : `<p class="movers-empty">${escapeHtml(t("charts.insufficientData"))}</p>`);
+    return;
+  }
+  calendarioDias = new Map(dias.map((d) => [claveDia(d.dia), d]));
+  const hoy = new Date();
+  const finDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+  // Desde el lunes de la semana del primer dia con datos hasta hoy.
+  const primero = new Date(dias[0].dia);
+  const lunes = new Date(primero.getFullYear(), primero.getMonth(), primero.getDate() - ((primero.getDay() + 6) % 7)).getTime();
+  const celdas = [];
+  const meses = [];
+  let columna = 0;
+  for (let ms = lunes, i = 0; ms <= finDia; i += 1) {
+    const fecha = new Date(ms);
+    const diaSemana = (fecha.getDay() + 6) % 7;
+    if (diaSemana === 0 && i > 0) {
+      columna += 1;
+    }
+    // Nombre del mes en la semana en que empieza (cada etiqueta ocupa tres
+    // semanas; si dos quedan mas cerca, se quita la primera).
+    if ((fecha.getDate() <= 7 && diaSemana === 0) || i === 0) {
+      if (meses.length && columna - meses[meses.length - 1].columna < 3) {
+        meses.pop();
+      }
+      meses.push({ columna, texto: intlFormatter("date", getUiLocale(), { month: "short" }).format(fecha) });
+    }
+    const dato = calendarioDias.get(claveDia(ms));
+    if (!dato) {
+      celdas.push(`<span class="cal-dia vacio" style="grid-row:${diaSemana + 1};grid-column:${columna + 1}"></span>`);
+    } else {
+      const fuerza = Math.min(Math.abs(dato.pct) / CALENDARIO_TOPE, 1);
+      const tono = Math.abs(dato.pct) < 0.05 ? "" : dato.pct > 0 ? " sube" : " baja";
+      const etiqueta = textoDiaCalendario(dato);
+      celdas.push(`<button type="button" class="cal-dia${tono}${calendarioElegido === claveDia(ms) ? " elegido" : ""}" data-cal-dia="${claveDia(ms)}" style="grid-row:${diaSemana + 1};grid-column:${columna + 1};--fuerza:${fuerza.toFixed(2)}" aria-label="${escapeHtml(etiqueta)}" title="${escapeHtml(etiqueta)}"></button>`);
+    }
+    ms = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + 1).getTime();
+  }
+  const columnas = columna + 1;
+  const elegido = calendarioElegido && calendarioDias.get(calendarioElegido);
+  const nombresDias = [1, 3, 5].map((d) => `<span style="grid-row:${d}">${escapeHtml(intlFormatter("date", getUiLocale(), { weekday: "narrow" }).format(new Date(2024, 0, d)))}</span>`).join("");
+  pintarHtml(box, `
+    <div class="cal-marco" style="--cal-columnas:${columnas}">
+      <div class="cal-meses">${meses.map((m) => `<span style="grid-column:${m.columna + 1} / span ${Math.min(3, columnas - m.columna)}">${escapeHtml(m.texto)}</span>`).join("")}</div>
+      <div class="cal-semana" aria-hidden="true">${nombresDias}</div>
+      <div class="cal-rejilla">${celdas.join("")}</div>
+    </div>
+    <div class="cal-pie">
+      <p class="cal-detalle" aria-live="polite">${escapeHtml(elegido ? textoDiaCalendario(elegido) : t("analitica.calendarioAyuda"))}</p>
+      <span class="mapa-escala-barra" aria-hidden="true"><small>-${CALENDARIO_TOPE}%</small><i></i><small>+${CALENDARIO_TOPE}%</small></span>
+    </div>`);
+}
+
+function textoDiaCalendario(dato) {
+  const fecha = intlFormatter("date", getUiLocale(), { weekday: "short", day: "numeric", month: "short" }).format(new Date(dato.dia));
+  return `${fecha} · ${formatSignedPercent(dato.pct)} · ${maskedSignedCurrency(dato.delta)}`;
+}
+
+function bindCalendario() {
+  const box = document.getElementById("calendarioRendimiento");
+  box?.addEventListener("click", (event) => {
+    const celda = event.target.closest("[data-cal-dia]");
+    if (!celda) {
+      return;
+    }
+    calendarioElegido = celda.dataset.calDia === calendarioElegido ? null : celda.dataset.calDia;
+    box.querySelectorAll(".cal-dia.elegido").forEach((c) => c.classList.remove("elegido"));
+    if (calendarioElegido) {
+      celda.classList.add("elegido");
+    }
+    const dato = calendarioElegido && calendarioDias.get(calendarioElegido);
+    setText(box.querySelector(".cal-detalle"), dato ? textoDiaCalendario(dato) : t("analitica.calendarioAyuda"));
+  });
+}
+
+// ── Reparto en el tiempo ──
+// Como ha cambiado el peso de cada moneda en los ultimos 3 meses (areas
+// apiladas que suman 100 %, con los colores del anillo). Al tocar o pasar el
+// raton, la fecha y el % de cada una en ese momento.
+let repartoUltimo = null;
+
+function renderRepartoTiempo(snapshot) {
+  const box = document.getElementById("repartoTiempo");
+  if (!box) {
+    return;
+  }
+  const firma = firmaEvolucion(snapshot);
+  if (box.dataset.firma === firma && box.firstChild) {
+    return;
+  }
+  box.dataset.firma = firma;
+  const datos = repartoEnElTiempo(snapshot);
+  if (!datos) {
+    repartoUltimo = null;
+    pintarHtml(box, historialSaldoCargando()
+      ? esqueletoHtml("reparto-esqueleto")
+      : `<p class="movers-empty">${escapeHtml(t("charts.insufficientData"))}</p>`);
+    return;
+  }
+  const colores = seriesColorMap(snapshot);
+  const capas = datos.capas.map((c) => {
+    const row = c.id === "otros" ? null : getRowById(c.id);
+    return { ...c, nombre: row ? assetDisplayName(row) : t("charts.others"), color: row ? colores.get(row.id) || "var(--c-t3)" : "var(--c-t3)" };
+  });
+  const ancho = 600;
+  const alto = 180;
+  const svg = areasApiladasSvg(datos.instantes, capas, ancho, alto, t("analitica.repartoTitulo"));
+  repartoUltimo = { instantes: datos.instantes, capas, xs: svg.xs, ancho };
+  const ultimo = datos.instantes.length - 1;
+  pintarHtml(box, `
+    <div class="reparto-grafico">${svg.html}<span class="reparto-cursor" hidden></span></div>
+    <p class="reparto-fechas"><span>${escapeHtml(fechaCorta(datos.instantes[0]))}</span><span>${escapeHtml(fechaCorta(datos.instantes[ultimo]))}</span></p>
+    <ul class="dona-leyenda reparto-leyenda" role="list" aria-live="polite">${leyendaReparto(ultimo)}</ul>`);
+}
+
+function fechaCorta(ms) {
+  return intlFormatter("date", getUiLocale(), { day: "numeric", month: "short" }).format(new Date(ms));
+}
+
+function leyendaReparto(indice) {
+  if (!repartoUltimo) {
+    return "";
+  }
+  return repartoUltimo.capas.slice().reverse().map((c) => `
+    <li><span class="reparto-item"><i style="background:${c.color}" aria-hidden="true"></i><span class="dona-nombre">${escapeHtml(c.nombre)}</span><strong>${(c.pcts[indice] || 0).toFixed(1)}%</strong></span></li>`).join("");
+}
+
+function bindRepartoTiempo() {
+  const box = document.getElementById("repartoTiempo");
+  if (!box) {
+    return;
+  }
+  const mover = (event) => {
+    const grafico = event.target.closest(".reparto-grafico");
+    if (!grafico || !repartoUltimo) {
+      return;
+    }
+    const rect = grafico.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * repartoUltimo.ancho;
+    let indice = 0;
+    repartoUltimo.xs.forEach((xi, i) => { if (Math.abs(xi - x) < Math.abs(repartoUltimo.xs[indice] - x)) indice = i; });
+    const cursor = grafico.querySelector(".reparto-cursor");
+    if (cursor) {
+      cursor.hidden = false;
+      cursor.style.left = `${(repartoUltimo.xs[indice] / repartoUltimo.ancho) * 100}%`;
+    }
+    const fechas = box.querySelector(".reparto-fechas");
+    if (fechas) {
+      fechas.dataset.cursor = fechaCorta(repartoUltimo.instantes[indice]);
+    }
+    const leyenda = box.querySelector(".reparto-leyenda");
+    if (leyenda) {
+      leyenda.innerHTML = leyendaReparto(indice);
+    }
+  };
+  const salir = () => {
+    if (!repartoUltimo) {
+      return;
+    }
+    const cursor = box.querySelector(".reparto-cursor");
+    if (cursor) {
+      cursor.hidden = true;
+    }
+    const fechas = box.querySelector(".reparto-fechas");
+    if (fechas) {
+      delete fechas.dataset.cursor;
+    }
+    const leyenda = box.querySelector(".reparto-leyenda");
+    if (leyenda) {
+      leyenda.innerHTML = leyendaReparto(repartoUltimo.instantes.length - 1);
+    }
+  };
+  box.addEventListener("pointermove", mover);
+  box.addEventListener("pointerdown", mover);
+  box.addEventListener("pointerleave", salir);
+}

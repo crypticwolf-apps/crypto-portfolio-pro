@@ -67,7 +67,8 @@ function diasDeRango(range) {
 }
 
 function monedasConHistorial() {
-  const ids = new Set();
+  // Bitcoin siempre: con el se dibuja "si hubieras comprado BTC".
+  const ids = new Set(["bitcoin"]);
   state.rows.forEach((row) => {
     if (row.coinId && (parseDecimal(row.tokens) > 0 || state.trades.some((trade) => trade.rowId === row.id))) {
       ids.add(String(row.coinId).toLowerCase());
@@ -128,7 +129,8 @@ function pedirHistorialSaldo(range) {
       };
       guardarCacheSaldo();
       histSaldo.fallos.delete(clave);
-      if (state.prefs.currency === vs && diasDeRango(state.prefs.homeRange) === dias) {
+      // Lo usan Inicio (su rango) y Analitica (3 meses): se repinta lo visible.
+      if (state.prefs.currency === vs) {
         renderDashboardOnly();
       }
     })
@@ -162,6 +164,7 @@ function posicionesParaHistorial(snapshot, precios) {
       }
       const serie = row.coinId ? precios[String(row.coinId).toLowerCase()] : null;
       return {
+        id: row.id,
         cantidad: metrics.tokens,
         desde: fechaCompraMs(row.purchaseDate),
         movimientos,
@@ -216,9 +219,11 @@ function serieSaldoDelRango(range, snapshot) {
     return null;
   }
   const clave = `${hueco}|${entrada.at}`;
-  const memo = histSaldo.memo.get(snapshot);
-  if (memo && memo.clave === clave) {
-    return memo.serie;
+  // Un memo por rango: Inicio (1 mes) y Analitica (3 meses) piden a la vez.
+  const memos = histSaldo.memo.get(snapshot) || new Map();
+  histSaldo.memo.set(snapshot, memos);
+  if (memos.has(clave)) {
+    return memos.get(clave);
   }
   const { desde, paso, n, precios } = entrada.data;
   if (entrada.incompleto) {
@@ -227,7 +232,7 @@ function serieSaldoDelRango(range, snapshot) {
       .filter(({ row }) => row.coinId && !precios[String(row.coinId).toLowerCase()])
       .reduce((sum, { metrics }) => sum + (metrics.currentValue > 0 ? metrics.currentValue : 0), 0);
     if (total > 0 && falta / total > HIST_SALDO_MAX_FALTA) {
-      histSaldo.memo.set(snapshot, { clave, serie: null });
+      memos.set(clave, null);
       return null;
     }
   }
@@ -251,9 +256,41 @@ function serieSaldoDelRango(range, snapshot) {
   if (serie) {
     // Lo invertido (coste) en cada instante, para la segunda linea del grafico.
     serie.invertido = CryptoFinance.serieInvertido(costesParaHistorial(snapshot), serie.puntos.map((p) => p.at));
+    serie.btc = serieComoBtc(serie, entrada.data);
   }
-  histSaldo.memo.set(snapshot, { clave, serie });
+  memos.set(clave, serie);
   return serie;
+}
+
+// "Si hubieras comprado BTC": el saldo del principio del periodo y cada
+// entrada o salida de dinero (flujos) se convierten en bitcoin a su precio de
+// ese momento; la linea es lo que valdria ese bitcoin en cada instante.
+function serieComoBtc(serie, data) {
+  const precios = data.precios?.bitcoin;
+  const { desde, paso, n } = data;
+  if (!Array.isArray(precios) || precios.length !== n || !serie.puntos.length) {
+    return null;
+  }
+  const filaBtc = state.rows.find((row) => row.coinId === "bitcoin" && row.currentPrice > 0);
+  const ahora = filaBtc?.currentPrice || state.market.btc?.price || precios[n - 1];
+  const ultimo = desde + paso * (n - 1);
+  const precioEn = (at) => {
+    if (at > ultimo + paso / 2) {
+      return ahora;
+    }
+    const i = Math.max(0, Math.min(n - 1, Math.round((at - desde) / paso)));
+    return precios[i] > 0 ? precios[i] : ahora;
+  };
+  const flujos = serie.flujos.slice().sort((a, b) => a.at - b.at);
+  let unidades = serie.puntos[0].value / precioEn(serie.puntos[0].at);
+  let k = 0;
+  return serie.puntos.map((punto) => {
+    while (k < flujos.length && flujos[k].at <= punto.at) {
+      unidades += flujos[k].value / precioEn(flujos[k].at);
+      k += 1;
+    }
+    return Math.max(0, unidades) * precioEn(punto.at);
+  });
 }
 
 // ── Precio de una moneda en el tiempo (grafico de la ficha) ──
@@ -350,4 +387,152 @@ function serieFicha(row, rango) {
     .map((value, i) => ({ at: entrada.desde + entrada.paso * i, value: Number(value) }))
     .filter((point) => point.value > 0);
   return puntos.length >= 2 ? puntos : null;
+}
+
+// ── Velas (OHLC) de la ficha ──
+// CoinGecko /coins/{id}/ohlc a traves del proxy propio. Admite 1, 7, 14, 30,
+// 90, 180, 365 dias o "max"; la granularidad la elige CoinGecko (30 min en un
+// dia, 4 h hasta 30 dias y 4 dias a partir de ahi). Se guardan en memoria
+// VELAS_TTL; mientras llegan, la ficha ensena la linea.
+const VELAS_DIAS = { "1d": 1, "1w": 7, "1mo": 30, "3mo": 90, "1y": 365, total: "max" };
+const VELAS_TTL = 10 * 60 * 1000;
+const VELAS_MAX_CACHE = 30;
+const velasFicha = { cache: new Map(), pidiendo: new Set(), fallos: new Map() };
+
+function claveVelas(row, rango) {
+  const id = String(row?.coinId || "").toLowerCase();
+  return id ? `${id}|${state.prefs.currency}|${VELAS_DIAS[rango] || 30}` : "";
+}
+
+function pedirVelas(row, rango) {
+  const clave = claveVelas(row, rango);
+  if (!clave || isOffline()) {
+    return;
+  }
+  const entrada = velasFicha.cache.get(clave);
+  if (entrada && Date.now() - entrada.at < VELAS_TTL) {
+    return;
+  }
+  if (velasFicha.pidiendo.has(clave) || Date.now() - (velasFicha.fallos.get(clave) || 0) < HIST_SALDO_REINTENTO_MS) {
+    return;
+  }
+  const [id, vs, dias] = clave.split("|");
+  velasFicha.pidiendo.add(clave);
+  fetchJson(`${COINGECKO_BASE}coins/${encodeURIComponent(id)}/ohlc?vs_currency=${encodeURIComponent(vs)}&days=${dias}`)
+    .then((datos) => {
+      const velas = (Array.isArray(datos) ? datos : [])
+        .filter((v) => Array.isArray(v) && v.length >= 5 && v.slice(0, 5).every(Number.isFinite) && v[2] > 0 && v[3] > 0)
+        .map(([at, o, h, l, c]) => ({ at, o, h, l, c }))
+        .sort((a, b) => a.at - b.at);
+      if (velas.length < 2) {
+        throw new Error("sin velas");
+      }
+      velasFicha.cache.set(clave, { at: Date.now(), velas });
+      while (velasFicha.cache.size > VELAS_MAX_CACHE) {
+        velasFicha.cache.delete(velasFicha.cache.keys().next().value);
+      }
+      velasFicha.fallos.delete(clave);
+      if (state.detailRowId === row.id && claveVelas(row, state.detailRange) === clave) {
+        repintarFichaConHistorial();
+      }
+    })
+    .catch(() => {
+      velasFicha.fallos.set(clave, Date.now());
+    })
+    .finally(() => {
+      velasFicha.pidiendo.delete(clave);
+    });
+}
+
+// Velas del rango: [{ at, o, h, l, c }] o null si aun no han llegado.
+function velasDeFicha(row, rango) {
+  pedirVelas(row, rango);
+  return velasFicha.cache.get(claveVelas(row, rango))?.velas || null;
+}
+
+// ── Analitica: los ultimos 3 meses dia a dia ──
+// Salen de los mismos precios pasados que el grafico del saldo (rango "3m",
+// un punto cada 12 horas). El año entero viene en pasos de 2 dias (limite
+// de CoinGecko sin plan de pago), por eso el calendario es de 3 meses.
+function claveDia(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+// Rendimiento de cada dia: [{ dia (medianoche local, ms), pct, delta }] sin
+// contar como ganancia el dinero metido o sacado ese dia. null sin datos.
+function rendimientoDiario(snapshot) {
+  const serie = serieSaldoDelRango("3m", snapshot);
+  if (!serie) {
+    return null;
+  }
+  const dias = new Map();
+  serie.puntos.forEach((punto) => {
+    const clave = claveDia(punto.at);
+    if (!dias.has(clave)) {
+      const d = new Date(punto.at);
+      dias.set(clave, { dia: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), puntos: [] });
+    }
+    dias.get(clave).puntos.push(punto);
+  });
+  const resultado = [];
+  let previo = null;
+  dias.forEach((grupo) => {
+    const lista = previo ? [previo, ...grupo.puntos] : grupo.puntos;
+    if (lista.length >= 2) {
+      const desde = lista[0].at;
+      const hasta = lista[lista.length - 1].at;
+      const flujos = serie.flujos.filter((f) => f.at > desde && f.at <= hasta);
+      const periodo = CryptoFinance.rentabilidadPeriodo(lista, flujos);
+      if (periodo && Number.isFinite(periodo.pct)) {
+        resultado.push({ dia: grupo.dia, pct: periodo.pct, delta: periodo.delta });
+      }
+    }
+    previo = grupo.puntos[grupo.puntos.length - 1];
+  });
+  return resultado;
+}
+
+// Peso de cada moneda en el tiempo (las 6 con mas valor y el resto junto):
+// { instantes: [ms], capas: [{ id, pcts: [0..100] }] }. null sin datos.
+function repartoEnElTiempo(snapshot) {
+  const serie = serieSaldoDelRango("3m", snapshot);
+  const entrada = leerCacheSaldo()[`${state.prefs.currency}|${diasDeRango("3m")}`];
+  if (!serie || !entrada || !datosValidos(entrada.data)) {
+    return null;
+  }
+  const { desde, paso, n, precios } = entrada.data;
+  const inicio = serie.puntos[0].at;
+  const indices = [];
+  for (let i = 0; i < n; i += 1) {
+    if (desde + paso * i >= inicio) {
+      indices.push(i);
+    }
+  }
+  if (indices.length < 2) {
+    return null;
+  }
+  const posiciones = posicionesParaHistorial(snapshot, precios);
+  const valores = posiciones.map((pos) => indices.map((i) => {
+    const q = CryptoFinance.cantidadEn(pos, desde + paso * i);
+    const p = pos.precios && pos.precios[i] > 0 ? pos.precios[i] : pos.precioActual;
+    return q > 0 && p > 0 ? q * p : 0;
+  }));
+  const orden = posiciones
+    .map((pos, k) => ({ pos, k, ahora: pos.cantidad * (pos.precioActual || 0) }))
+    .sort((a, b) => b.ahora - a.ahora);
+  const capas = orden.slice(0, SERIES_MAX).filter(({ ahora }) => ahora > 0).map(({ pos, k }) => ({ id: pos.id, valores: valores[k] }));
+  const resto = orden.filter((o) => !capas.some((c) => c.id === o.pos.id));
+  if (resto.length) {
+    capas.push({ id: "otros", valores: indices.map((_, j) => resto.reduce((s, { k }) => s + valores[k][j], 0)) });
+  }
+  const totales = indices.map((_, j) => capas.reduce((s, c) => s + c.valores[j], 0));
+  const vivos = totales.map((total, j) => (total > 0 ? j : -1)).filter((j) => j >= 0);
+  if (vivos.length < 2) {
+    return null;
+  }
+  return {
+    instantes: vivos.map((j) => desde + paso * indices[j]),
+    capas: capas.map((c) => ({ id: c.id, pcts: vivos.map((j) => (c.valores[j] / totales[j]) * 100) }))
+  };
 }

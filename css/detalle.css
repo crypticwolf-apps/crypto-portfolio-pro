@@ -261,6 +261,27 @@
 /* ── Ficha ampliada (infomoneda.js) ── */
 /* Maximo y minimo historicos: la distancia y la fecha, debajo de la cifra. */
 :root[data-ui] .ficha-lista dd small.ficha-dato-extra { display: block; margin-top: 2px; }
+/* Rango de 24 h: la fila entera para la barra */
+:root[data-ui] .ficha-lista > .ficha-fila-rango { flex-direction: column; align-items: stretch; gap: 8px; }
+:root[data-ui] .ficha-fila-rango dd { text-align: left; }
+:root[data-ui] .rango-dia { display: flex; flex-direction: column; gap: 6px; }
+:root[data-ui] .rango-dia-barra {
+  position: relative;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--c-neg-suave), var(--c-s3) 50%, var(--c-pos-suave));
+}
+:root[data-ui] .rango-dia-barra > i {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--c-s1);
+  border-radius: 50%;
+  background: var(--c-t1);
+  transform: translate(-50%, -50%);
+}
+:root[data-ui] .rango-dia-extremos { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8125rem; font-weight: 600; }
 /* Cuanto se ha emitido del suministro maximo */
 :root[data-ui] .ficha-emitido { display: flex; flex-direction: column; gap: 6px; }
 :root[data-ui] .ficha-emitido-barra {

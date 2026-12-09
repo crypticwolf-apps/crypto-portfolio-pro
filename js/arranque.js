@@ -240,6 +240,9 @@ function handleFabAction(action) {
       // Mismo informe, pero entregado a la hoja de compartir del sistema.
       handleDownloadPdf("share");
       break;
+    case "tarjeta":
+      compartirTarjeta();
+      break;
     case "wallet":
       openWalletSheet();
       break;
@@ -288,6 +291,9 @@ function bindEvents() {
   bindAnalyticsSummary();
   bindMapaCartera();
   bindDona();
+  bindGraficos();
+  bindCalendario();
+  bindRepartoTiempo();
   bindInsights();
   bindNews();
   dom.portfolioNameInput.addEventListener("input", (event) => {
