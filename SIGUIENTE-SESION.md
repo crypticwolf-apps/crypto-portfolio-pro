@@ -124,6 +124,14 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   ejemplo (`CIFRA_EJEMPLO`) difuminado (`.cifra-privada`): el importe real
   nunca está en el DOM. Usar `maskedCurrencyHtml`/`ponerCifra` para cifras
   nuevas; en los textos y el cursor de los gráficos sigue saliendo "••••".
+- **Línea de lo invertido (v41):** sale siempre en el gráfico del saldo (y a
+  pantalla completa). Con el saldo reconstruido viene de `serie.invertido`;
+  con el historial del dispositivo la calcula `invertidoDelGrafico`
+  (inicio.js) con `costesParaHistorial` y `CryptoFinance.serieInvertido`,
+  guardada mientras no cambien los instantes ni los costes (con los precios
+  en vivo solo se recalcula el último punto). Lleva un punto y un rótulo al
+  final ("Invertido 7,4 mil US$"; en modo privado sin cifra), colocado en la
+  primera posición que no cruza ninguna de las dos líneas.
 - **Cambio de pestaña (v40):** solo anima el toque en la barra inferior
   (`setActiveTab(tab, { animar: true })`); el resto de llamadas (arranque,
   "Nueva posición", vuelta de escritorio) cambian al instante porque el

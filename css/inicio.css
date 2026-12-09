@@ -695,7 +695,20 @@
 }
 
 /* ── Extras del grafico de area: segunda linea, precio medio y operaciones ── */
-:root[data-ui] .grafico-segunda { stroke: var(--c-t2); stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linecap: round; }
+:root[data-ui] .grafico-segunda { stroke: var(--c-t2); stroke-width: 2; stroke-dasharray: 6 4; stroke-linecap: round; }
+:root[data-ui] .grafico-segunda-punto { fill: var(--c-t2); stroke: var(--c-bg); stroke-width: 2; }
+/* El rotulo lleva un contorno del color del fondo para leerse sobre el area. */
+:root[data-ui] .grafico-segunda-txt {
+  fill: var(--c-t2);
+  font-family: var(--fuente);
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--c-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+:root[data-ui] .esc-saldo .grafico-segunda-txt { stroke: var(--c-s1); }
 :root[data-ui] .grafico-medio { stroke: var(--c-t3); stroke-width: 1; stroke-dasharray: 4 4; }
 :root[data-ui] .grafico-medio-txt { fill: var(--c-t2); font-family: var(--fuente); font-size: 11px; font-weight: 600; }
 :root[data-ui] .grafico-op { stroke: var(--c-bg); stroke-width: 2.5; }

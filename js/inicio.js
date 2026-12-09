@@ -271,7 +271,8 @@ function pintarSaldo(valor) {
 // tactil de graficos.js. tono: "sube" | "baja" pinta la linea en verde o rojo
 // (sin tono, el color de acento). Extras opcionales:
 //   segunda: otra serie con los mismos instantes (linea discontinua; en
-//            Inicio, lo invertido)
+//            Inicio, lo invertido), con un punto al final y, si se da
+//            segundaEtiqueta, su rotulo junto a ese punto
 //   medio:   linea horizontal con su etiqueta (en la ficha, el precio medio)
 //   marcas:  puntos { at, valor, tipo: "compra" | "venta" } (tus operaciones)
 //   tercera: otra serie con los mismos instantes (en Inicio, "si hubieras
@@ -281,7 +282,7 @@ function pintarSaldo(valor) {
 //            nivelFuera (la ficha lo pone en la leyenda: "TP1 a +30%")
 // El medio, los niveles y las marcas solo amplian la escala si no aplastan la
 // linea; si no caben, el medio no se dibuja y la marca se pone sobre la linea.
-function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRelleno", tono = "", segunda = null, tercera = null, medio = null, medioEtiqueta = "", marcas = [], niveles = [] } = {}) {
+function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRelleno", tono = "", segunda = null, segundaEtiqueta = "", tercera = null, medio = null, medioEtiqueta = "", marcas = [], niveles = [] } = {}) {
   const sampled = downsampleHistoryPoints(points, 140);
   // La segunda y la tercera serie se muestrean en los mismos instantes.
   const conSegunda = Array.isArray(segunda) && segunda.length === points.length;
@@ -324,9 +325,39 @@ function areaChartSvg(points, width, { height = 150, label = "", id = "graficoRe
   const line = trazo(xy);
   const end = xy[xy.length - 1];
   const area = `${line} L${end[0].toFixed(1)} ${height} L${xy[0][0].toFixed(1)} ${height} Z`;
-  const lineaSegunda = segundaMuestra
-    ? `<path class="grafico-segunda" d="${trazo(sampled.map((p, i) => [xDe(p.at), yDe(segundaMuestra[i])]).filter((p) => Number.isFinite(p[1])))}" fill="none"></path>`
-    : "";
+  let lineaSegunda = "";
+  if (segundaMuestra) {
+    const puntosSegunda = sampled.map((p, i) => [xDe(p.at), yDe(segundaMuestra[i])]).filter((p) => Number.isFinite(p[1]));
+    const finSegunda = puntosSegunda[puntosSegunda.length - 1];
+    // El rotulo va al final de la linea, en la primera posicion que no cruce
+    // ninguna de las dos lineas (primero al lado contrario del saldo) y
+    // siempre dentro del grafico.
+    let rotulo = "";
+    if (finSegunda && segundaEtiqueta) {
+      const x1 = width - 6;
+      const x0 = x1 - segundaEtiqueta.length * 6.3;
+      const tramos = [];
+      [xy, puntosSegunda].forEach((pts) => {
+        for (let i = 1; i < pts.length; i += 1) {
+          const [a, b] = [pts[i - 1], pts[i]];
+          if (b[0] >= x0 - 3 && a[0] <= x1 + 3) {
+            tramos.push([Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+          }
+        }
+      });
+      const choques = (base) => tramos.filter(([y0, y1]) => y1 >= base - 10 && y0 <= base + 3).length;
+      const encaja = (y) => Math.min(height - 3, Math.max(11, y));
+      const debajo = end[1] < finSegunda[1];
+      const cerca = debajo ? [finSegunda[1] + 15, finSegunda[1] - 7] : [finSegunda[1] - 7, finSegunda[1] + 15];
+      const lejos = debajo ? [finSegunda[1] + 28, finSegunda[1] - 20] : [finSegunda[1] - 20, finSegunda[1] + 28];
+      const opciones = [...cerca, ...lejos].map(encaja);
+      const yTexto = opciones.find((y) => !choques(y)) ?? opciones.reduce((m, y) => (choques(y) < choques(m) ? y : m), opciones[0]);
+      rotulo = `<text class="grafico-segunda-txt" x="${x1.toFixed(1)}" y="${yTexto.toFixed(1)}" text-anchor="end">${escapeHtml(segundaEtiqueta)}</text>`;
+    }
+    lineaSegunda = `<path class="grafico-segunda" d="${trazo(puntosSegunda)}" fill="none"></path>
+      ${finSegunda ? `<circle class="grafico-segunda-punto" cx="${finSegunda[0].toFixed(1)}" cy="${finSegunda[1].toFixed(1)}" r="3.5"></circle>` : ""}
+      ${rotulo}`;
+  }
   const lineaTercera = terceraMuestra
     ? `<path class="grafico-tercera" d="${trazo(sampled.map((p, i) => [xDe(p.at), yDe(terceraMuestra[i])]).filter((p) => Number.isFinite(p[1])))}" fill="none"></path>`
     : "";
@@ -435,9 +466,10 @@ function renderHomeChart(snapshot = null, { medir = false } = {}) {
   }
   const width = graficoMedida ? graficoMedida.ancho : chartWidthOf(box);
   const height = modoEscritorio() ? Math.max(150, graficoMedida ? graficoMedida.alto : 150) : 150;
-  // Con el saldo reconstruido, tambien lo invertido (linea discontinua) y,
-  // si se pide, "si hubieras comprado BTC" (linea naranja).
-  const invertido = serie && Array.isArray(serie.invertido) && serie.invertido.some((v) => v > 0) ? serie.invertido : null;
+  // Lo invertido (linea discontinua, tambien con el historial del
+  // dispositivo) y, con el saldo reconstruido y si se pide, "si hubieras
+  // comprado BTC" (linea naranja).
+  const invertido = invertidoDelGrafico(serie, points, snap);
   const btc = serie && Array.isArray(serie.btc) ? serie.btc : null;
   const conBtc = Boolean(btc && state.prefs.compararBtc);
   const leyenda = document.getElementById("leyendaSaldo");
@@ -451,12 +483,12 @@ function renderHomeChart(snapshot = null, { medir = false } = {}) {
       ${herramientasGraficoHtml("saldo")}`);
     leyenda.hidden = false;
   }
-  const firma = firmaGraficoSaldo(points, invertido, width, height) + (conBtc ? `|btc${Math.round(btc[btc.length - 1])}` : "");
+  const firma = firmaGraficoSaldo(points, invertido, width, height) + (conBtc ? `|btc${Math.round(btc[btc.length - 1])}` : "") + `|${etiquetaInvertido(invertido)}`;
   if (box.dataset.firma === firma && box.querySelector("svg")) {
     return;
   }
   box.dataset.firma = firma;
-  dibujarGrafico(box, areaChartSvg(points, width, { label: t("inicio.graficoAria"), id: "graficoRelleno", height, segunda: invertido, tercera: conBtc ? btc : null }), opcionesGraficoSaldo());
+  dibujarGrafico(box, areaChartSvg(points, width, { label: t("inicio.graficoAria"), id: "graficoRelleno", height, segunda: invertido, segundaEtiqueta: etiquetaInvertido(invertido), tercera: conBtc ? btc : null }), opcionesGraficoSaldo());
   redibujarGraficoCompleto("saldo");
 }
 
@@ -484,9 +516,46 @@ function datosGraficoSaldo() {
   if (points.length < 3) {
     return null;
   }
-  const invertido = serie && Array.isArray(serie.invertido) && serie.invertido.some((v) => v > 0) ? serie.invertido : null;
+  const invertido = invertidoDelGrafico(serie, points, snap);
   const btc = serie && Array.isArray(serie.btc) && state.prefs.compararBtc ? serie.btc : null;
-  return { points, invertido, btc };
+  return { points, invertido, btc, etiquetaInvertido: etiquetaInvertido(invertido) };
+}
+
+// Lo invertido en cada instante del grafico del saldo. Con el saldo
+// reconstruido viene hecho; con el historial del dispositivo se calcula con
+// las compras, ventas y fechas de compra. Se guarda mientras no cambien los
+// instantes ni los costes: el ultimo punto (ahora) se mueve con cada precio
+// en vivo y solo se recalcula ese.
+let invertidoMemo = { clave: "", valores: [] };
+function invertidoDelGrafico(serie, points, snap) {
+  if (serie) {
+    return Array.isArray(serie.invertido) && serie.invertido.some((v) => v > 0) ? serie.invertido : null;
+  }
+  const costes = costesParaHistorial(snap);
+  const n = points.length;
+  if (!costes.length || n < 2) {
+    return null;
+  }
+  const clave = [
+    state.prefs.currency, n, points[0].at, points[n - 2].at,
+    costes.map((c) => `${c.inversion}|${c.desde}|${c.costes.length}`).join(","), state.trades.length
+  ].join("|");
+  if (invertidoMemo.clave !== clave) {
+    invertidoMemo = { clave, valores: CryptoFinance.serieInvertido(costes, points.slice(0, -1).map((p) => p.at)) };
+  }
+  const valores = invertidoMemo.valores.concat(CryptoFinance.serieInvertido(costes, [points[n - 1].at]));
+  return valores.some((v) => v > 0) ? valores : null;
+}
+
+// Rotulo al final de la linea de lo invertido (en modo privado, sin cifra).
+function etiquetaInvertido(invertido) {
+  if (!invertido) {
+    return "";
+  }
+  const ultimo = invertido[invertido.length - 1];
+  return state.prefs.hideBalance || !Number.isFinite(ultimo)
+    ? t("inicio.leyendaInvertido")
+    : `${t("inicio.leyendaInvertido")} ${formatCompactCurrency(ultimo)}`;
 }
 
 // ── Resumen: hoy, invertido, mejor y peor de las ultimas 24 h ──

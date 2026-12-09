@@ -1235,12 +1235,14 @@ async function casosCopiaHistorial(navegador, url) {
     if (r.flujos !== 2 || !(r.pct > 20 && r.pct < 30)) throw new Error(`flujos ${r.flujos}, rentabilidad ${r.pct}`);
     if (!/%/.test(r.chip)) throw new Error(`cambio: "${r.chip}"`);
   });
-  await paso(g, "historial: linea de lo invertido con su leyenda", app, async (page) => {
+  await paso(g, "historial: linea de lo invertido marcada, con su rotulo y su leyenda", app, async (page) => {
     const r = await page.evaluate(() => ({
       segunda: !!document.querySelector("#graficoSaldo path.grafico-segunda"),
+      punto: !!document.querySelector("#graficoSaldo circle.grafico-segunda-punto"),
+      rotulo: document.querySelector("#graficoSaldo text.grafico-segunda-txt")?.textContent || "",
       leyenda: !document.getElementById("leyendaSaldo").hidden && document.getElementById("leyendaSaldo").textContent
     }));
-    if (!r.segunda || !/Saldo/.test(r.leyenda || "") || !/Invertido/.test(r.leyenda || "")) throw new Error(JSON.stringify(r));
+    if (!r.segunda || !r.punto || !/Invertido .*\d/.test(r.rotulo) || !/Saldo/.test(r.leyenda || "") || !/Invertido/.test(r.leyenda || "")) throw new Error(JSON.stringify(r));
   });
   await paso(g, "historial: cada rango pide sus dias y no se repite", app, async (page) => {
     await page.click('#rangoSaldo [data-rango="1a"]');
@@ -1439,6 +1441,20 @@ async function casosCopiaHistorial(navegador, url) {
     await page.waitForTimeout(200);
     if (!n || r.serie !== null || !r.grafico) throw new Error(`peticiones ${n}, serie ${r.serie}, grafico ${r.grafico}`);
     if (caido.historial.pedidas.length !== n) throw new Error("reintenta en cada repintado");
+  });
+  await paso(g, "historial caido: la linea de lo invertido sigue saliendo", caido, async (page) => {
+    // Con el historial guardado en el dispositivo (alguien que ya usa la app).
+    await page.evaluate(() => {
+      state.history = Array.from({ length: 40 }, (_, j) => ({ at: new Date(Date.now() - (40 - j) * 6 * 3600000).toISOString(), total: 9000 + j * 40, currency: state.prefs.currency }));
+      renderDashboardOnly();
+    });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({
+      segunda: !!document.querySelector("#graficoSaldo path.grafico-segunda"),
+      rotulo: document.querySelector("#graficoSaldo text.grafico-segunda-txt")?.textContent || "",
+      leyenda: document.getElementById("leyendaSaldo").textContent
+    }));
+    if (!r.segunda || !/Invertido/.test(r.rotulo) || !/Invertido/.test(r.leyenda)) throw new Error(JSON.stringify(r));
   });
   await paso(g, "aviso de copia: tras una semana sin copia, y Mas tarde lo pospone", caido, async (page) => {
     await page.evaluate(() => {

@@ -379,7 +379,7 @@ function redibujarGraficoCompleto(tipo) {
       pintarHtml(caja, `<div class="grafico-vacio">${escapeHtml(t("inicio.graficoVacio"))}</div>`);
       return;
     }
-    dibujarGrafico(caja, areaChartSvg(datos.points, ancho, { height: alto, label: t("inicio.graficoAria"), id: "graficoCompletoRelleno", segunda: datos.invertido, tercera: datos.btc }), opcionesGraficoSaldo());
+    dibujarGrafico(caja, areaChartSvg(datos.points, ancho, { height: alto, label: t("inicio.graficoAria"), id: "graficoCompletoRelleno", segunda: datos.invertido, segundaEtiqueta: datos.etiquetaInvertido, tercera: datos.btc }), opcionesGraficoSaldo());
     return;
   }
   const row = getRowById(state.detailRowId);
