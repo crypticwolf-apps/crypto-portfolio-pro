@@ -63,12 +63,32 @@ body[data-active-tab="more"] .tab-section[data-tab="more"] {
   display: flex;
   flex-direction: column;
   gap: var(--bloque-gap);
-  animation: pestanaEntra 0.22s ease;
 }
-@keyframes pestanaEntra {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+
+/* Cambio de pestana al tocar la barra (arranque.js, setActiveTab): con
+   transicion nativa, la anterior sale y la nueva entra desde el lado de su
+   boton; la barra inferior y la fija no se mueven. Sin transicion nativa,
+   solo entra la nueva (Web Animations, en arranque.js). */
+:root[data-ui] .barra-inferior { view-transition-name: barra-inferior; }
+:root[data-ui] .sticky-bar { view-transition-name: barra-fija; }
+:root[data-ui].vt-pestana::view-transition-old(root),
+:root[data-ui].vt-pestana::view-transition-new(root) {
+  animation-duration: 0.24s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
 }
+:root[data-ui].vt-pestana[data-pestana-dir="adelante"]::view-transition-old(root) { animation-name: pestanaSaleIzquierda; }
+:root[data-ui].vt-pestana[data-pestana-dir="adelante"]::view-transition-new(root) { animation-name: pestanaEntraDerecha; }
+:root[data-ui].vt-pestana[data-pestana-dir="atras"]::view-transition-old(root) { animation-name: pestanaSaleDerecha; }
+:root[data-ui].vt-pestana[data-pestana-dir="atras"]::view-transition-new(root) { animation-name: pestanaEntraIzquierda; }
+/* La barra inferior se ve en vivo: su indicador se desliza mientras tanto. */
+:root[data-ui].vt-pestana::view-transition-old(barra-inferior) { display: none; }
+:root[data-ui].vt-pestana::view-transition-group(barra-inferior),
+:root[data-ui].vt-pestana::view-transition-new(barra-inferior) { animation: none; }
+@keyframes pestanaSaleIzquierda { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes pestanaSaleDerecha { to { opacity: 0; transform: translateX(28px); } }
+@keyframes pestanaEntraDerecha { from { opacity: 0; transform: translateX(28px); } }
+@keyframes pestanaEntraIzquierda { from { opacity: 0; transform: translateX(-28px); } }
 
 /* Con una capa abierta, el fondo no se desplaza. */
 body.editor-open,

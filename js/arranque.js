@@ -64,7 +64,15 @@ function init() {
 }
 
 // ── Pestañas ──
-function setActiveTab(tab) {
+// Orden de los botones de la barra inferior: la pestana nueva entra desde el
+// lado en que esta su boton.
+const PESTANAS_BARRA = ["news", "plan", "home", "analytics", "more"];
+const PESTANA_DESPLAZAMIENTO = 28; // px que recorre al entrar o salir
+let pestanaTransicion = 0;
+
+// animar: solo al tocar la barra. Los demas cambios (arranque, "Nueva
+// posicion", vuelta de escritorio) deben quedar hechos al volver de la funcion.
+function setActiveTab(tab, { animar = false } = {}) {
   const nextTab = APP_TABS.includes(tab) ? tab : "home";
   // Escritorio: no hay pestanas, todo esta en la pagina. Ajustes se abre en su
   // panel lateral; la pestana elegida en movil se conserva para cuando vuelva.
@@ -74,6 +82,43 @@ function setActiveTab(tab) {
     }
     return;
   }
+  const previa = document.body.dataset.activeTab;
+  if (!animar || !previa || previa === nextTab || menosMovimiento?.matches || document.hidden) {
+    mostrarPestana(nextTab, Boolean(previa));
+    return;
+  }
+  const adelante = PESTANAS_BARRA.indexOf(nextTab) > PESTANAS_BARRA.indexOf(previa);
+  const raiz = document.documentElement;
+  if (typeof document.startViewTransition !== "function") {
+    // Sin transicion nativa: solo entra la nueva, desde su lado.
+    mostrarPestana(nextTab, true);
+    document.querySelectorAll(`.tab-section[data-tab="${nextTab}"]`).forEach((seccion) => {
+      if (seccion.getClientRects().length) {
+        seccion.animate(
+          [{ opacity: 0, transform: `translateX(${adelante ? PESTANA_DESPLAZAMIENTO : -PESTANA_DESPLAZAMIENTO}px)` }, { opacity: 1, transform: "none" }],
+          { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
+      }
+    });
+    return;
+  }
+  // Transicion nativa: la anterior sale y la nueva entra (css/base.css). Un
+  // toque nuevo a mitad corta la anterior; solo la ultima limpia al acabar.
+  const turno = ++pestanaTransicion;
+  raiz.dataset.pestanaDir = adelante ? "adelante" : "atras";
+  raiz.classList.add("vt-pestana");
+  const transicion = document.startViewTransition(() => mostrarPestana(nextTab, true));
+  const fin = () => {
+    if (turno === pestanaTransicion) {
+      raiz.classList.remove("vt-pestana");
+      delete raiz.dataset.pestanaDir;
+    }
+  };
+  transicion.ready.catch(() => {});
+  transicion.finished.then(fin, fin);
+}
+
+function mostrarPestana(nextTab, animarIndicador) {
   const previousTab = state.prefs.activeTab;
   if (previousTab && previousTab !== nextTab && document.body.dataset.activeTab) {
     tabScrollPositions[previousTab] = window.scrollY;
@@ -86,6 +131,7 @@ function setActiveTab(tab) {
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-current", active ? "page" : "false");
   });
+  colocarIndicadorBarra(animarIndicador);
 
   if (nextTab === "news") {
     renderNews();
@@ -112,6 +158,29 @@ function setActiveTab(tab) {
   window.scrollTo({ top: targetScroll });
   // Refuerzo tras el layout (rAF no es fiable en segundo plano/PWA oculta).
   window.setTimeout(() => window.scrollTo({ top: targetScroll }), 0);
+}
+
+// Indicador de la pestana activa en la barra inferior: una pastilla detras
+// del icono que se desliza hasta el boton nuevo (solo transform). Se mide al
+// cambiar de pestana y de tamano, nunca con los precios en vivo.
+function colocarIndicadorBarra(animar = true) {
+  const barra = document.getElementById("tabBar");
+  const indicador = barra?.querySelector(".barra-indicador");
+  const icono = barra?.querySelector(".barra-btn.is-active svg");
+  if (!indicador || !icono) {
+    return;
+  }
+  const rb = barra.getBoundingClientRect();
+  const ri = icono.getBoundingClientRect();
+  if (!rb.width || !ri.width) {
+    return; // barra oculta (escritorio)
+  }
+  const ancho = 56;
+  const alto = 30;
+  barra.classList.toggle("sin-animar", !animar || menosMovimiento?.matches);
+  indicador.style.setProperty("--ind-x", `${(ri.left + ri.width / 2 - rb.left - barra.clientLeft - ancho / 2).toFixed(1)}px`);
+  indicador.style.setProperty("--ind-y", `${(ri.top + ri.height / 2 - rb.top - barra.clientTop - alto / 2).toFixed(1)}px`);
+  barra.classList.add("con-indicador");
 }
 
 // Diagnóstico discreto en "Más": estado real de datos y caches.
@@ -415,8 +484,31 @@ function bindEvents() {
 
   // Pestañas (barra inferior en móvil, superior en escritorio)
   document.querySelectorAll("[data-tab-target]").forEach((button) => {
-    button.addEventListener("click", () => setActiveTab(button.dataset.tabTarget));
+    button.addEventListener("click", () => setActiveTab(button.dataset.tabTarget, { animar: button.closest("#tabBar") !== null }));
   });
+  // El indicador de la barra se recoloca al girar o cambiar el tamano y
+  // cuando carga la letra (mueve los iconos).
+  let indicadorTimer = null;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(indicadorTimer);
+    indicadorTimer = window.setTimeout(() => colocarIndicadorBarra(false), 150);
+  });
+  document.fonts?.ready?.then(() => colocarIndicadorBarra(false));
+  // Mientras dura la transicion (un cuarto de segundo) el navegador manda los
+  // toques a la raiz del documento: un toque en la barra se traduce a su
+  // boton por la posicion, para cambiar de idea sin esperar.
+  document.addEventListener("click", (event) => {
+    if (!document.documentElement.classList.contains("vt-pestana") || event.target !== document.documentElement) {
+      return;
+    }
+    const boton = [...document.querySelectorAll("#tabBar [data-tab-target]")].find((candidato) => {
+      const r = candidato.getBoundingClientRect();
+      return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    });
+    if (boton) {
+      setActiveTab(boton.dataset.tabTarget, { animar: true });
+    }
+  }, true);
 
   // Inicio: actualizar y ocultar saldo
   if (dom.homeRefreshBtn) {

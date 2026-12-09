@@ -124,6 +124,17 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   ejemplo (`CIFRA_EJEMPLO`) difuminado (`.cifra-privada`): el importe real
   nunca está en el DOM. Usar `maskedCurrencyHtml`/`ponerCifra` para cifras
   nuevas; en los textos y el cursor de los gráficos sigue saliendo "••••".
+- **Cambio de pestaña (v40):** solo anima el toque en la barra inferior
+  (`setActiveTab(tab, { animar: true })`); el resto de llamadas (arranque,
+  "Nueva posición", vuelta de escritorio) cambian al instante porque el
+  código de después cuenta con ello. Con transición nativa
+  (`document.startViewTransition`) la actualización llega un fotograma
+  después y, mientras dura (240 ms), el navegador manda los toques a la raíz:
+  un listener los traduce a su botón de la barra por la posición. Sin
+  transición nativa, entra la nueva con Web Animations. La barra inferior y
+  la fija tienen `view-transition-name` para no moverse. El indicador
+  (`colocarIndicadorBarra`) se mide al cambiar de pestaña, de tamaño y al
+  cargar la letra, nunca con los precios en vivo.
 - **PDF:** la letra del PDF (Helvetica) solo escribe Windows-1252: todo
   texto pasa por `textoPdf` (cambia el signo menos y los espacios de Intl y
   quita lo que no sabe escribir, p. ej. emojis). La maquetación

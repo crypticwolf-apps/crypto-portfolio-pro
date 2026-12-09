@@ -640,6 +640,27 @@ async function recorridoCompleto(navegador, url, ancho) {
     if (!/€/.test(total)) throw new Error(`total sin euros: ${total}`);
   });
   if (ancho === 375) {
+    await paso(g, "cambio de pestana: transicion con direccion e indicador de la barra", app, async () => {
+      const mirar = () => page.evaluate(() => {
+        const ind = document.querySelector("#tabBar .barra-indicador").getBoundingClientRect();
+        const ico = document.querySelector("#tabBar .barra-btn.is-active svg").getBoundingClientRect();
+        return {
+          activa: document.body.dataset.activeTab,
+          vt: document.documentElement.classList.contains("vt-pestana"),
+          dir: document.documentElement.dataset.pestanaDir || "",
+          desfase: Math.abs((ind.left + ind.width / 2) - (ico.left + ico.width / 2)) + Math.abs((ind.top + ind.height / 2) - (ico.top + ico.height / 2))
+        };
+      });
+      await page.click('#tabBar [data-tab-target="home"]'); await page.waitForTimeout(500);
+      await page.click('#tabBar [data-tab-target="analytics"]'); await page.waitForTimeout(40);
+      const durante = await mirar();
+      if (!durante.vt || durante.dir !== "adelante") throw new Error(`durante: ${JSON.stringify(durante)}`);
+      // Cambiar de idea a mitad: el toque llega igual.
+      await page.click('#tabBar [data-tab-target="news"]', { force: true }); await page.waitForTimeout(600);
+      const despues = await mirar();
+      if (despues.activa !== "news" || despues.vt || despues.dir || despues.desfase > 2) throw new Error(`despues: ${JSON.stringify(despues)}`);
+      await page.click('#tabBar [data-tab-target="home"]'); await page.waitForTimeout(500);
+    });
     await paso(g, "generar el PDF", app, async () => {
       const descarga = page.waitForEvent("download", { timeout: 20000 }).then((d) => d.suggestedFilename()).catch(() => null);
       await page.click('[data-tab-target="home"]'); await page.waitForTimeout(400);

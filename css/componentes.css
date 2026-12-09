@@ -219,6 +219,7 @@
   transform: none;
 }
 :root[data-ui] .barra-btn {
+  position: relative; /* por encima del indicador */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -243,6 +244,22 @@
 }
 :root[data-ui] .barra-btn.is-active { color: var(--c-ac); }
 :root[data-ui] .barra-btn.is-active span { font-weight: 600; }
+/* Indicador de la pestana activa (arranque.js, colocarIndicadorBarra). */
+:root[data-ui] .barra-indicador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  background: var(--c-ac-suave);
+  opacity: 0;
+  transform: translate3d(var(--ind-x, 0px), var(--ind-y, 0px), 0);
+  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+:root[data-ui] .barra-inferior.con-indicador .barra-indicador { opacity: 1; }
+:root[data-ui] .barra-inferior.sin-animar .barra-indicador { transition: none; }
 @media (min-width: 700px) {
   :root[data-ui] .barra-inferior {
     left: 50%;
