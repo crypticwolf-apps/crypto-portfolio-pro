@@ -160,26 +160,29 @@ function mostrarPestana(nextTab, animarIndicador) {
   window.setTimeout(() => window.scrollTo({ top: targetScroll }), 0);
 }
 
-// Indicador de la pestana activa en la barra inferior: una pastilla detras
-// del icono que se desliza hasta el boton nuevo (solo transform). Se mide al
-// cambiar de pestana y de tamano, nunca con los precios en vivo.
+// Indicador de la pestana activa en la barra inferior: una burbuja de vidrio
+// detras del icono y el texto que se desliza hasta el boton nuevo (solo
+// transform). Se mide al cambiar de pestana y de tamano, nunca con los
+// precios en vivo.
 function colocarIndicadorBarra(animar = true) {
   const barra = document.getElementById("tabBar");
   const indicador = barra?.querySelector(".barra-indicador");
-  const icono = barra?.querySelector(".barra-btn.is-active svg");
-  if (!indicador || !icono) {
+  const boton = barra?.querySelector(".barra-btn.is-active");
+  if (!indicador || !boton) {
     return;
   }
   const rb = barra.getBoundingClientRect();
-  const ri = icono.getBoundingClientRect();
-  if (!rb.width || !ri.width) {
+  const rt = boton.getBoundingClientRect();
+  if (!rb.width || !rt.width) {
     return; // barra oculta (escritorio)
   }
-  const ancho = 56;
-  const alto = 30;
+  const ancho = Math.min(rt.width, 92);
+  const alto = rt.height;
   barra.classList.toggle("sin-animar", !animar || menosMovimiento?.matches);
-  indicador.style.setProperty("--ind-x", `${(ri.left + ri.width / 2 - rb.left - barra.clientLeft - ancho / 2).toFixed(1)}px`);
-  indicador.style.setProperty("--ind-y", `${(ri.top + ri.height / 2 - rb.top - barra.clientTop - alto / 2).toFixed(1)}px`);
+  indicador.style.setProperty("--ind-w", `${ancho.toFixed(1)}px`);
+  indicador.style.setProperty("--ind-h", `${alto.toFixed(1)}px`);
+  indicador.style.setProperty("--ind-x", `${(rt.left + rt.width / 2 - rb.left - barra.clientLeft - ancho / 2).toFixed(1)}px`);
+  indicador.style.setProperty("--ind-y", `${(rt.top + rt.height / 2 - rb.top - barra.clientTop - alto / 2).toFixed(1)}px`);
   barra.classList.add("con-indicador");
 }
 

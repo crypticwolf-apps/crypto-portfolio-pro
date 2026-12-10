@@ -124,6 +124,19 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   ejemplo (`CIFRA_EJEMPLO`) difuminado (`.cifra-privada`): el importe real
   nunca está en el DOM. Usar `maskedCurrencyHtml`/`ponerCifra` para cifras
   nuevas; en los textos y el cursor de los gráficos sigue saliendo "••••".
+- **Liquid glass (v42, `css/cristal.css`, la última hoja):** como en el
+  diseño de Apple, el vidrio (translúcido + `backdrop-filter`, borde de luz
+  arriba, sombra) solo en lo que flota sobre el contenido: menú inferior
+  (cápsula flotante también en móvil, a 12 px de los bordes), barra fija,
+  cabecera de escritorio (flotante y redondeada), hojas, avisos, menú de fila
+  y aviso de carga. Botones redondos, acciones rápidas y selectores: mismo
+  acabado SIN desenfoque (no tienen nada detrás y el desenfoque cuesta). Las
+  tarjetas siguen opacas y el oscuro sigue en negro puro. Colores del vidrio
+  en `tokens.css` (`--vidrio-*`). Con `prefers-reduced-transparency` o sin
+  `backdrop-filter`, opaco. Iconos del menú propios (en `index.html`): cada
+  uno con su contorno y una forma `.ico-fondo` que se rellena al estar
+  activo; Plan es una diana. La burbuja del indicador abarca el botón entero
+  (`colocarIndicadorBarra` mide el botón y pone `--ind-w`/`--ind-h`).
 - **Línea de lo invertido (v41):** sale siempre en el gráfico del saldo (y a
   pantalla completa). Con el saldo reconstruido viene de `serie.invertido`;
   con el historial del dispositivo la calcula `invertidoDelGrafico`

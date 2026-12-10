@@ -1,0 +1,153 @@
+/* =============================================================================
+   cristal.css - Estilo "liquid glass".
+   -----------------------------------------------------------------------------
+   Como en el diseno de Apple, el vidrio es para lo que flota sobre el
+   contenido: el menu inferior (una capsula flotante), la barra fija de
+   arriba, la cabecera de escritorio, las hojas, los avisos y el menu de una
+   fila. Son translucidos, desenfocan lo que pasa por debajo y llevan un borde
+   de luz arriba y sombra suave. Los botones redondos, las acciones rapidas y
+   los selectores llevan el mismo acabado SIN desenfoque: no tienen contenido
+   detras y el desenfoque cuesta. El contenido (tarjetas) sigue opaco: se lee
+   mejor, no pesa con los precios en vivo y el oscuro sigue en negro puro.
+   Con "reducir transparencia" del sistema (o sin backdrop-filter) el vidrio
+   es opaco. Va la ultima hoja para mandar sobre las demas.
+   ============================================================================= */
+
+/* ── Vidrio con desenfoque ── */
+:root[data-ui][data-theme] .barra-inferior,
+:root[data-ui][data-theme] .sticky-bar,
+:root[data-ui][data-theme] .esc-cabecera,
+:root[data-ui][data-theme] .fab-sheet-panel,
+:root[data-ui][data-theme] .toast,
+:root[data-ui][data-theme] .row-context-menu,
+:root[data-ui][data-theme] .app-loader {
+  background: linear-gradient(180deg, var(--vidrio-brillo-suave), transparent 60%), var(--vidrio);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0;
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde), var(--vidrio-sombra);
+}
+/* Lo que lleva texto encima de contenido que se mueve (hojas, barra fija,
+   cabecera de escritorio, avisos): vidrio mas tupido, para que no se
+   transparente lo de debajo. */
+:root[data-ui][data-theme] .fab-sheet-panel,
+:root[data-ui][data-theme] .sticky-bar,
+:root[data-ui][data-theme] .esc-cabecera,
+:root[data-ui][data-theme] .toast,
+:root[data-ui][data-theme] .app-loader {
+  background: linear-gradient(180deg, var(--vidrio-brillo-suave), transparent 40%), var(--vidrio-fuerte);
+}
+:root[data-ui][data-theme] .toast,
+:root[data-ui][data-theme="light"] .toast { color: var(--c-t1); }
+
+/* ── Menu inferior: capsula flotante (movil y tablet) ── */
+:root[data-ui][data-theme] .barra-inferior {
+  left: 50%;
+  right: auto;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 520px);
+  transform: translateX(-50%);
+  padding: 6px;
+  border-radius: 34px;
+}
+:root[data-ui][data-theme] .barra-btn { border-radius: 26px; color: var(--c-t2); }
+:root[data-ui][data-theme] .barra-btn.is-active { color: var(--c-ac); }
+/* La burbuja de la pestana activa abarca icono y texto y se desliza
+   (arranque.js, colocarIndicadorBarra pone su tamano y su sitio). */
+:root[data-ui][data-theme] .barra-indicador {
+  width: var(--ind-w, 56px);
+  height: var(--ind-h, 30px);
+  border-radius: 26px;
+  background: linear-gradient(180deg, var(--vidrio-brillo-suave), transparent 70%), var(--vidrio-burbuja);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde), 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+/* Iconos del menu: trazo fino; el activo se rellena y da un pequeno salto. */
+:root[data-ui] .barra-btn svg { stroke-width: 1.75; }
+:root[data-ui] .barra-btn .ico-fondo {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+:root[data-ui] .barra-btn.is-active .ico-fondo { opacity: 0.22; }
+:root[data-ui] .barra-btn.is-active svg {
+  stroke-width: 2;
+  animation: iconoActivo 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes iconoActivo {
+  0% { transform: scale(0.84); }
+  60% { transform: scale(1.1); }
+  100% { transform: none; }
+}
+/* Los avisos, por encima de la capsula. */
+@media (max-width: 1099px) {
+  :root[data-ui][data-theme] .toast-stack { bottom: calc(var(--barra-alto) + 26px + env(safe-area-inset-bottom)); }
+}
+
+/* ── Barra fija de arriba: capsula flotante ── */
+:root[data-ui][data-theme] .sticky-bar {
+  top: max(8px, env(safe-area-inset-top));
+  width: min(calc(100% - 24px), 616px);
+  padding: 9px 16px;
+  border-radius: 24px;
+  transform: translate(-50%, calc(-100% - 24px));
+}
+:root[data-ui][data-theme] .sticky-bar.is-visible { transform: translate(-50%, 0); }
+
+/* ── Cabecera de escritorio: barra flotante redondeada ── */
+:root[data-ui][data-theme] .esc-cabecera {
+  top: 12px;
+  margin: 12px 0 0;
+  padding: 0 22px;
+  border-radius: var(--r-xl);
+}
+
+/* ── Vidrio sin desenfoque: botones redondos, acciones y selectores ── */
+:root[data-ui][data-theme] .boton-icono,
+:root[data-ui][data-theme] .icon-circle-btn,
+:root[data-ui][data-theme] .accion-icono:not(.es-primaria),
+:root[data-ui][data-theme] .segmentado:not(.en-tarjeta),
+:root[data-ui][data-theme] .esc-cabecera .accion {
+  background: linear-gradient(180deg, var(--vidrio-boton-alto), var(--vidrio-boton));
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde), var(--vidrio-sombra-suave);
+}
+:root[data-ui][data-theme] .esc-cabecera .accion-icono:not(.es-primaria) { box-shadow: inset 0 0 0 1px var(--vidrio-borde); }
+/* El boton principal (Comprar): el acento con brillo de vidrio. */
+:root[data-ui][data-theme] .accion-icono.es-primaria {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%), var(--c-ac);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 18px var(--c-ac-suave);
+}
+/* El segmento elegido es una burbuja de vidrio. */
+:root[data-ui][data-theme] .segmentado:not(.en-tarjeta) {
+  border-radius: 18px;
+}
+:root[data-ui][data-theme] .segmentado:not(.en-tarjeta) > button { border-radius: 14px; }
+:root[data-ui][data-theme] .segmentado:not(.en-tarjeta) > button[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--vidrio-brillo-suave), transparent 70%), var(--vidrio-burbuja);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde), 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Sin transparencia: el vidrio pasa a ser opaco ── */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ui][data-theme] .barra-inferior,
+  :root[data-ui][data-theme] .sticky-bar,
+  :root[data-ui][data-theme] .esc-cabecera,
+  :root[data-ui][data-theme] .fab-sheet-panel,
+  :root[data-ui][data-theme] .toast,
+  :root[data-ui][data-theme] .row-context-menu,
+  :root[data-ui][data-theme] .app-loader {
+    background: var(--c-s1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-ui][data-theme] .barra-inferior,
+  :root[data-ui][data-theme] .sticky-bar,
+  :root[data-ui][data-theme] .esc-cabecera,
+  :root[data-ui][data-theme] .toast,
+  :root[data-ui][data-theme] .row-context-menu,
+  :root[data-ui][data-theme] .app-loader {
+    background: var(--vidrio-fuerte);
+  }
+}

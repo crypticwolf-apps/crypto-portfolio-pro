@@ -55,6 +55,17 @@
   --c-sombra-alta: 0 18px 50px rgba(0, 0, 0, 0.55);
   --c-velo: rgba(0, 0, 0, 0.62);
   --c-apagado: #3A3D44;
+  /* Vidrio (css/cristal.css): relleno, borde de luz, brillo y sombras. */
+  --vidrio: rgba(30, 32, 37, 0.6);
+  --vidrio-fuerte: rgba(22, 24, 28, 0.8);
+  --vidrio-boton: rgba(255, 255, 255, 0.06);
+  --vidrio-boton-alto: rgba(255, 255, 255, 0.12);
+  --vidrio-burbuja: rgba(255, 255, 255, 0.12);
+  --vidrio-borde: rgba(255, 255, 255, 0.11);
+  --vidrio-brillo: rgba(255, 255, 255, 0.22);
+  --vidrio-brillo-suave: rgba(255, 255, 255, 0.05);
+  --vidrio-sombra: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --vidrio-sombra-suave: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 /* ── Claro ── */
 :root[data-ui][data-theme="light"] {
@@ -79,6 +90,16 @@
   --c-sombra-alta: 0 18px 50px rgba(12, 14, 18, 0.18);
   --c-velo: rgba(12, 14, 18, 0.42);
   --c-apagado: #C9CDD3;
+  --vidrio: rgba(255, 255, 255, 0.62);
+  --vidrio-fuerte: rgba(255, 255, 255, 0.84);
+  --vidrio-boton: rgba(255, 255, 255, 0.72);
+  --vidrio-boton-alto: rgba(255, 255, 255, 0.96);
+  --vidrio-burbuja: rgba(255, 255, 255, 0.94);
+  --vidrio-borde: rgba(12, 14, 18, 0.07);
+  --vidrio-brillo: rgba(255, 255, 255, 0.95);
+  --vidrio-brillo-suave: rgba(255, 255, 255, 0.45);
+  --vidrio-sombra: 0 14px 36px rgba(12, 14, 18, 0.14), 0 2px 8px rgba(12, 14, 18, 0.06);
+  --vidrio-sombra-suave: 0 4px 14px rgba(12, 14, 18, 0.08), 0 1px 2px rgba(12, 14, 18, 0.06);
 }
 
 /* ── Series de los graficos (reparto, anillo, compras/ventas) ──

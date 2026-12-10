@@ -643,7 +643,7 @@ async function recorridoCompleto(navegador, url, ancho) {
     await paso(g, "cambio de pestana: transicion con direccion e indicador de la barra", app, async () => {
       const mirar = () => page.evaluate(() => {
         const ind = document.querySelector("#tabBar .barra-indicador").getBoundingClientRect();
-        const ico = document.querySelector("#tabBar .barra-btn.is-active svg").getBoundingClientRect();
+        const ico = document.querySelector("#tabBar .barra-btn.is-active").getBoundingClientRect();
         return {
           activa: document.body.dataset.activeTab,
           vt: document.documentElement.classList.contains("vt-pestana"),
