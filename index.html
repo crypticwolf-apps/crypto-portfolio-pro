@@ -161,41 +161,56 @@
       <div class="fab-sheet-panel" role="dialog" aria-modal="true" aria-label="Mas acciones" data-i18n-aria-label="buttons.moreActions">
         <div class="fab-sheet-grip" aria-hidden="true"></div>
         <h2 class="fab-sheet-title" data-i18n="fab.title">Que deseas hacer?</h2>
-        <button class="fab-option" type="button" data-fab-action="alert">
-          <span class="fab-option-icon warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="fab.alert">Anadir alerta</strong><small data-i18n="fab.alertDesc">Crear una alerta de precio</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="wallet">
-          <span class="fab-option-icon positive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3"/><path d="M21 12h-5a2 2 0 0 0 0 4h5z"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="fab.wallet">Anadir billetera</strong><small data-i18n="fab.walletDesc">Importar sus activos con la direccion publica</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="pdf">
-          <span class="fab-option-icon accent2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><rect x="4" y="17" width="16" height="4" rx="1.5"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="fab.pdf">Descargar PDF</strong><small data-i18n="fab.pdfDesc">Resumen sencillo o informe completo</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="sharePdf">
-          <span class="fab-option-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4"/><path d="M8.6 13.5l6.8 4"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="fab.sharePdf">Compartir PDF</strong><small data-i18n="fab.sharePdfDesc">Enviarlo sin descargarlo</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="tarjeta">
-          <span class="fab-option-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="fab.tarjeta">Compartir imagen</strong><small data-i18n="fab.tarjetaDesc">Tu cartera en porcentajes, sin importes</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="copia">
-          <span class="fab-option-icon positive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.5 7 10 4-1.5 7-5.6 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="copia.guardar">Guardar copia</strong><small data-i18n="fab.copiaDesc">Todos tus datos en un archivo</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-fab-action="restaurar">
-          <span class="fab-option-icon accent2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="copia.restaurar">Restaurar copia</strong><small data-i18n="fab.restaurarDesc">Recuperar tus datos desde una copia</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
+        <div class="fab-grupo" role="group" aria-labelledby="fabGrupoNuevo">
+          <h3 class="fab-grupo-titulo" id="fabGrupoNuevo" data-i18n="fab.grupoNuevo">Nuevo</h3>
+          <div class="fab-grupo-lista">
+          <button class="fab-option" type="button" data-fab-action="alert">
+            <span class="fab-option-icon color-ambar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/><path d="M12 3v2"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="fab.alert">Anadir alerta</strong><small data-i18n="fab.alertDesc">Crear una alerta de precio</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="fab-option" type="button" data-fab-action="wallet">
+            <span class="fab-option-icon color-verde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6.5V6a2 2 0 0 1 2-2h8.5A1.5 1.5 0 0 1 18 5.5v1"/><rect x="3" y="6.5" width="18" height="13.5" rx="3"/><path d="M21 11h-3.5a2.25 2.25 0 0 0 0 4.5H21"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="fab.wallet">Anadir billetera</strong><small data-i18n="fab.walletDesc">Importar desde su direccion publica</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          </div>
+        </div>
+        <div class="fab-grupo" role="group" aria-labelledby="fabGrupoInformes">
+          <h3 class="fab-grupo-titulo" id="fabGrupoInformes" data-i18n="fab.grupoInformes">Informes y compartir</h3>
+          <div class="fab-grupo-lista">
+          <button class="fab-option" type="button" data-fab-action="pdf">
+            <span class="fab-option-icon color-rojo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="fab.pdf">Descargar PDF</strong><small data-i18n="fab.pdfDesc">Resumen sencillo o informe completo</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="fab-option" type="button" data-fab-action="sharePdf">
+            <span class="fab-option-icon color-azul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m8 7 4-4 4 4"/><path d="M8.5 10.5H7A2 2 0 0 0 5 12.5v6.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="fab.sharePdf">Compartir PDF</strong><small data-i18n="fab.sharePdfDesc">Enviarlo sin descargarlo</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="fab-option" type="button" data-fab-action="tarjeta">
+            <span class="fab-option-icon color-rosa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3.5 17.5 5-5 4 4 2.5-2.5 5.5 5.5"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="fab.tarjeta">Compartir imagen</strong><small data-i18n="fab.tarjetaDesc">Tu cartera en porcentajes, sin importes</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          </div>
+        </div>
+        <div class="fab-grupo" role="group" aria-labelledby="fabGrupoCopia">
+          <h3 class="fab-grupo-titulo" id="fabGrupoCopia" data-i18n="fab.grupoCopia">Copia de seguridad</h3>
+          <div class="fab-grupo-lista">
+          <button class="fab-option" type="button" data-fab-action="copia">
+            <span class="fab-option-icon color-violeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M12 12v5"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="copia.guardar">Guardar copia</strong><small data-i18n="fab.copiaDesc">Todos tus datos en un archivo</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="fab-option" type="button" data-fab-action="restaurar">
+            <span class="fab-option-icon color-cian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 2"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="copia.restaurar">Restaurar copia</strong><small data-i18n="fab.restaurarDesc">Recuperar tus datos desde una copia</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          </div>
+        </div>
         <button class="fab-cancel" type="button" data-fab-close data-i18n="buttons.cancel">Cancelar</button>
       </div>
     </div>
@@ -205,16 +220,20 @@
       <div class="fab-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="pdfSheetTitulo">
         <div class="fab-sheet-grip" aria-hidden="true"></div>
         <h2 id="pdfSheetTitulo" class="fab-sheet-title" data-i18n="pdf.elegirTitulo">Que PDF quieres?</h2>
-        <button class="fab-option" type="button" data-pdf-tipo="simple">
-          <span class="fab-option-icon positive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m8.5 15.5 2.5-2.5 2 2 3-3.5"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="pdf.simple">Resumen sencillo</strong><small data-i18n="pdf.simpleDesc">Una hoja clara: valor, ganancia, evolucion y reparto</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="fab-option" type="button" data-pdf-tipo="completo">
-          <span class="fab-option-icon accent2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h9a2 2 0 0 1 2 2v12"/><rect x="4" y="6" width="12" height="15" rx="2"/><path d="M7.5 11h5"/><path d="M7.5 14.5h5"/><path d="M7.5 18h3"/></svg></span>
-          <span class="fab-option-text"><strong data-i18n="pdf.completo">Informe completo</strong><small data-i18n="pdf.completoDesc">Todos los datos: mercado, objetivos, operaciones y mas</small></span>
-          <span class="fab-option-chevron" aria-hidden="true">›</span>
-        </button>
+        <div class="fab-grupo">
+          <div class="fab-grupo-lista">
+          <button class="fab-option" type="button" data-pdf-tipo="simple">
+            <span class="fab-option-icon color-naranja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m8.5 16.5 2.5-3 2 2 2.5-3.5"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="pdf.simple">Resumen sencillo</strong><small data-i18n="pdf.simpleDesc">Una hoja clara con lo esencial</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="fab-option" type="button" data-pdf-tipo="completo">
+            <span class="fab-option-icon color-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h8a2 2 0 0 1 2 2v11"/><rect x="5" y="7" width="11" height="14" rx="2"/><path d="M8 11h5M8 14h5M8 17h3"/></svg></span>
+            <span class="fab-option-text"><strong data-i18n="pdf.completo">Informe completo</strong><small data-i18n="pdf.completoDesc">Todos los datos, con el detalle</small></span>
+            <span class="fab-option-chevron" aria-hidden="true">›</span>
+          </button>
+          </div>
+        </div>
         <button class="fab-cancel" type="button" data-pdf-cerrar data-i18n="buttons.cancel">Cancelar</button>
       </div>
     </div>

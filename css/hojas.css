@@ -469,6 +469,67 @@
 :root[data-ui][data-theme] .fab-option-text strong { font-size: 0.9375rem; font-weight: 600; }
 :root[data-ui][data-theme] .fab-option-text small { font-size: 0.8125rem; color: var(--c-t2); }
 :root[data-ui][data-theme] .fab-option-chevron { color: var(--c-t3); }
+/* Grupos de la hoja (Anadir · Informes y compartir · Copia de seguridad):
+   titulo pequeno y un bloque redondeado con separadores, al estilo de los
+   ajustes de iPhone. */
+:root[data-ui][data-theme] .fab-grupo { margin-top: 4px; }
+:root[data-ui][data-theme] .fab-grupo + .fab-grupo { margin-top: 10px; }
+:root[data-ui][data-theme] .fab-grupo-titulo {
+  margin: 6px 14px 6px;
+  font-family: var(--fuente);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-t2);
+}
+:root[data-ui][data-theme] .fab-grupo-lista {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--vidrio-boton);
+  box-shadow: inset 0 0 0 1px var(--vidrio-borde);
+}
+:root[data-ui][data-theme="light"] .fab-grupo-lista {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 1px var(--vidrio-borde), 0 1px 2px rgba(12, 14, 18, 0.04);
+}
+:root[data-ui][data-theme] .fab-grupo-lista .fab-option {
+  position: relative;
+  min-height: 60px;
+  padding: 9px 14px;
+  border-radius: 0;
+}
+/* Separador desde el texto, no desde el icono. */
+:root[data-ui][data-theme] .fab-grupo-lista .fab-option + .fab-option::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 68px;
+  right: 0;
+  height: 1px;
+  background: var(--c-line);
+}
+/* Iconos: un cuadrado redondeado de color con el dibujo en blanco y brillo
+   de vidrio. Cada opcion tiene su color (tonos con contraste >= 3:1 para el
+   blanco). */
+:root[data-ui][data-theme] .fab-option-icon[class*="color-"] {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%), var(--color-icono);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 12px -3px var(--color-sombra);
+}
+:root[data-ui][data-theme] .fab-option-icon[class*="color-"] svg { width: 22px; height: 22px; }
+:root[data-ui] .color-ambar { --color-icono: #D97706; --color-sombra: rgba(217, 119, 6, 0.55); }
+:root[data-ui] .color-verde { --color-icono: #059669; --color-sombra: rgba(5, 150, 105, 0.55); }
+:root[data-ui] .color-rojo { --color-icono: #DC2626; --color-sombra: rgba(220, 38, 38, 0.55); }
+:root[data-ui] .color-azul { --color-icono: #2563EB; --color-sombra: rgba(37, 99, 235, 0.55); }
+:root[data-ui] .color-rosa { --color-icono: #DB2777; --color-sombra: rgba(219, 39, 119, 0.55); }
+:root[data-ui] .color-violeta { --color-icono: #7C3AED; --color-sombra: rgba(124, 58, 237, 0.55); }
+:root[data-ui] .color-cian { --color-icono: #0891B2; --color-sombra: rgba(8, 145, 178, 0.55); }
+:root[data-ui] .color-naranja { --color-icono: #EA580C; --color-sombra: rgba(234, 88, 12, 0.55); }
+:root[data-ui] .color-indigo { --color-icono: #4F46E5; --color-sombra: rgba(79, 70, 229, 0.55); }
 :root[data-ui][data-theme] .fab-cancel {
   margin-top: 8px;
   min-height: 52px;

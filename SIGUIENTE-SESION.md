@@ -222,8 +222,13 @@ Portafolio en el centro del menú inferior.
   anterior; populares con el campo vacío; flechas, Enter y Escape.
 - **Acciones rápidas:** Más ⋯ (abre el menú de acciones) · Comprar · Vender ·
   Activo + (en escritorio, "Más acciones").
-- **Menú de acciones:** Añadir alerta · Añadir billetera · Descargar PDF ·
-  Compartir PDF · Compartir imagen · Guardar copia · Restaurar copia. (El CSV se quitó: la copia
+- **Menú de acciones (v43):** en tres grupos con título y bloque redondeado:
+  Nuevo (Añadir alerta · Añadir billetera), Informes y compartir (Descargar
+  PDF · Compartir PDF · Compartir imagen) y Copia de seguridad (Guardar copia
+  · Restaurar copia). Cada opción con su icono en un cuadrado de color
+  propio, sin repetir (`.color-ambar`, `-verde`, `-rojo`, `-azul`, `-rosa`,
+  `-violeta`, `-cian`; la hoja de elegir PDF usa `-naranja` e `-indigo`),
+  tonos con contraste >= 3:1 para el dibujo blanco (hojas.css). (El CSV se quitó: la copia
   de seguridad lo sustituye entero.)
 - **Copia de seguridad** (`js/copia.js`, Ajustes → Copia de seguridad y
   exportar): un JSON con posiciones, operaciones, alertas, billeteras, plan,
