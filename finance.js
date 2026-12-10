@@ -234,12 +234,24 @@
   // (flujos: compras, ventas y posiciones que empiezan dentro del periodo),
   // valorado al precio de ese momento, para no confundirlo con ganancias.
   function serieSaldo(input) {
+    const n = Math.max(0, Math.floor(toNum(input.n)));
+    const ultimo = toNum(input.desde) + toNum(input.paso) * (n - 1);
+    const ahora = toNum(input.ahora) || ultimo;
+    const puntos = puntosSaldo(input);
+    if (n && ahora > ultimo && Number.isFinite(input.valorAhora)) {
+      puntos.push({ at: ahora, value: input.valorAhora });
+    }
+    return { puntos, flujos: flujosSaldo(input) };
+  }
+
+  // El saldo en cada instante de la rejilla (la parte cara: instantes x
+  // posiciones). Solo depende de las cantidades, las fechas, las operaciones
+  // y los precios pasados, asi que se puede guardar entre precios en vivo.
+  function puntosSaldo(input) {
     const desde = toNum(input.desde);
     const paso = toNum(input.paso);
     const n = Math.max(0, Math.floor(toNum(input.n)));
     const posiciones = input.posiciones || [];
-    const ultimo = desde + paso * (n - 1);
-    const ahora = toNum(input.ahora) || ultimo;
     const puntos = [];
     for (let i = 0; i < n; i += 1) {
       const t = desde + paso * i;
@@ -250,9 +262,18 @@
       }
       puntos.push({ at: t, value: valor });
     }
-    if (n && ahora > ultimo && Number.isFinite(input.valorAhora)) {
-      puntos.push({ at: ahora, value: input.valorAhora });
-    }
+    return puntos;
+  }
+
+  // El dinero que entro o salio en el periodo, valorado al precio de ese
+  // momento (despues de la rejilla, al precio actual).
+  function flujosSaldo(input) {
+    const desde = toNum(input.desde);
+    const paso = toNum(input.paso);
+    const n = Math.max(0, Math.floor(toNum(input.n)));
+    const posiciones = input.posiciones || [];
+    const ultimo = desde + paso * (n - 1);
+    const ahora = toNum(input.ahora) || ultimo;
     const flujos = [];
     const precioHacia = (pos, at) => {
       if (at > ultimo) return precioEnIndice(pos, n); // fuera de la rejilla: precio actual
@@ -271,7 +292,7 @@
         }
       }
     }
-    return { puntos, flujos };
+    return flujos;
   }
 
   // Cambio del saldo en un periodo sin contar el dinero metido o sacado
@@ -367,7 +388,7 @@
   return {
     round, buy, sell, avgPrice, unrealized, roiPct,
     circulatingSupply, capScenario, capPositionImpact, capNeededForPrice,
-    cantidadEn, serieSaldo, rentabilidadPeriodo, invertidoEn, serieInvertido,
+    cantidadEn, serieSaldo, puntosSaldo, flujosSaldo, rentabilidadPeriodo, invertidoEn, serieInvertido,
     mapaRectangulos
   };
 });

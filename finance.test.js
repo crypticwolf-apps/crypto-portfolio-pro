@@ -238,6 +238,19 @@ describe("saldo en el tiempo", () => {
     expect(r.pct).toBeCloseTo((2 / (8 * 0.5)) * 100, 10);
   });
 
+  it("serie: rejilla y flujos por separado dan lo mismo que la serie completa", () => {
+    const pos = [
+      { cantidad: 2, desde: H, movimientos: [{ at: 3 * H, cantidad: 1 }, { at: 6 * H, cantidad: -1 }], precios: [5, 6, null, 8, 9], precioActual: 10 },
+      { cantidad: 4, desde: null, movimientos: [], precios: null, precioActual: 3 }
+    ];
+    const entrada = { ...rejilla, posiciones: pos, ahora: 7 * H, valorAhora: 99 };
+    const completa = CryptoFinance.serieSaldo(entrada);
+    const rejillaSola = CryptoFinance.puntosSaldo(entrada);
+    expect(completa.puntos.slice(0, rejillaSola.length)).toEqual(rejillaSola);
+    expect(completa.puntos[completa.puntos.length - 1]).toEqual({ at: 7 * H, value: 99 });
+    expect(CryptoFinance.flujosSaldo(entrada)).toEqual(completa.flujos);
+  });
+
   it("rentabilidad: sin flujos es el cambio simple", () => {
     const r = CryptoFinance.rentabilidadPeriodo([{ at: 0, value: 100 }, { at: H, value: 110 }], []);
     expect(r.delta).toBe(10);

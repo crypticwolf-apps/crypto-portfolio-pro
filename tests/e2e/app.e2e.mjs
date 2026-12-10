@@ -1244,6 +1244,22 @@ async function casosCopiaHistorial(navegador, url) {
     }));
     if (!r.segunda || !r.punto || !/Invertido .*\d/.test(r.rotulo) || !/Saldo/.test(r.leyenda || "") || !/Invertido/.test(r.leyenda || "")) throw new Error(JSON.stringify(r));
   });
+  await paso(g, "historial: la rejilla se guarda entre precios en vivo y coincide con el calculo completo", app, async (page) => {
+    const r = await page.evaluate(() => {
+      const fila = state.rows.find((x) => x.coinId && x.currentPrice > 0);
+      const antes = serieSaldoDelRango("1m", buildSnapshot());
+      fila.currentPrice *= 1.01;
+      const snap = buildSnapshot();
+      const despues = serieSaldoDelRango("1m", snap);
+      const e = leerCacheSaldo()[`${state.prefs.currency}|${diasDeRango("1m")}`];
+      const ref = CryptoFinance.serieSaldo({ ...e.data, posiciones: posicionesParaHistorial(snap, e.data.precios), ahora: despues.puntos.at(-1).at, valorAhora: snap.totals.currentValue });
+      const primero = ref.puntos.findIndex((p) => p.value > 0);
+      const dif = Math.max(...ref.puntos.slice(primero).map((p, i) => Math.abs(p.value - despues.puntos[i].value)));
+      fila.currentPrice /= 1.01;
+      return { reutiliza: antes.puntos[1] === despues.puntos[1], ultimo: Math.abs(despues.puntos.at(-1).value - snap.totals.currentValue), dif };
+    });
+    if (!r.reutiliza || r.ultimo > 1e-6 || r.dif > 1e-6) throw new Error(JSON.stringify(r));
+  });
   await paso(g, "historial: cada rango pide sus dias y no se repite", app, async (page) => {
     await page.click('#rangoSaldo [data-rango="1a"]');
     await page.waitForTimeout(500);

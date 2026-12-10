@@ -347,9 +347,12 @@
   text-overflow: ellipsis;
 }
 :root[data-ui] .fila-activo-sub .wallet-chip { flex: 0 1 auto; min-width: 0; }
+/* Las cifras no se parten: con importes muy largos es el nombre (que lleva
+   "...") el que cede sitio; antes, con max-width 48 %, el importe se salia
+   de su caja y pisaba el nombre. */
 :root[data-ui] .fila-activo-cifras {
   flex: 0 0 auto;
-  max-width: 48%;
+  max-width: 72%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -359,6 +362,9 @@
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
+}
+@media (max-width: 359px) {
+  :root[data-ui] .fila-activo-valor { font-size: 0.875rem; }
 }
 :root[data-ui] .fila-activo-cambio {
   font-size: 0.8125rem;

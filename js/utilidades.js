@@ -684,6 +684,20 @@ function setText(node, text) {
   }
 }
 
+// Clase o atributo solo si cambian: reescribir el mismo valor con cada precio
+// en vivo invalida estilos y registra mutaciones para nada.
+function ponerClase(node, clase) {
+  if (node && node.className !== clase) {
+    node.className = clase;
+  }
+}
+
+function ponerAtributo(node, nombre, valor) {
+  if (node && node.getAttribute(nombre) !== valor) {
+    node.setAttribute(nombre, valor);
+  }
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")

@@ -604,13 +604,11 @@ function mainUpdatedLabel() {
 
 function renderLiveIndicator() {
   const active = isLiveActive();
-  document.body.dataset.live = active ? "on" : "off";
-  if (dom.liveDot) {
+  ponerAtributo(document.body, "data-live", active ? "on" : "off");
+  if (dom.liveDot && dom.liveDot.hidden === active) {
     dom.liveDot.hidden = !active;
   }
-  if (dom.mainUpdated) {
-    dom.mainUpdated.textContent = mainUpdatedLabel();
-  }
+  setText(dom.mainUpdated, mainUpdatedLabel());
 }
 
 /* ═══════════════════════════════════════════════════════

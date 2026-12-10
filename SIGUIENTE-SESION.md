@@ -156,6 +156,18 @@ Continúo el desarrollo de mi app **Crypto Portfolio Pro**.
   la fija tienen `view-transition-name` para no moverse. El indicador
   (`colocarIndicadorBarra`) se mide al cambiar de pestaña, de tamaño y al
   cargar la letra, nunca con los precios en vivo.
+- **Auditoría 6 (v44):** el saldo reconstruido guarda su rejilla entre
+  precios en vivo (`histSaldo.rejillas` en historial.js; `puntosSaldo` y
+  `flujosSaldo` en finance.js). La firma lleva cantidades, fechas,
+  operaciones y, de las monedas sin precio pasado o con huecos, su precio
+  actual: si se añade algo que mueva la rejilla, hay que meterlo en la firma.
+  Para escribir en cada tick, `setText`, `ponerClase` y `ponerAtributo`
+  (utilidades.js) solo escriben si cambia el valor. En la lista de Inicio las
+  cifras no se parten (`.fila-activo-cifras` hasta 72 %): cede el nombre. El
+  último mes del calendario se corre a la izquierda para caber
+  (`etiquetasMeses`). La botonera de la ficha también es vidrio flotante.
+  Medido con CPU ×4 y 22 activos: ~45-50 ms de trabajo por tick en móvil,
+  ~65 en tablet y escritorio; memoria estable; los dos PDF en ~75 ms.
 - **PDF:** la letra del PDF (Helvetica) solo escribe Windows-1252: todo
   texto pasa por `textoPdf` (cambia el signo menos y los espacios de Intl y
   quita lo que no sabe escribir, p. ej. emojis). La maquetación

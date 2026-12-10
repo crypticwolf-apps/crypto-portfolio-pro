@@ -400,7 +400,7 @@ function renderStickyBar(snapshot) {
     : 0;
 
   if (dom.stickyBarName) {
-    dom.stickyBarName.textContent = getPortfolioName();
+    setText(dom.stickyBarName, getPortfolioName());
   }
   const cargando = saldoCargando(snapshot);
   if (dom.stickyBarValue) {
@@ -412,11 +412,11 @@ function renderStickyBar(snapshot) {
     }
   }
   if (dom.stickyBarPnl && cargando) {
-    dom.stickyBarPnl.textContent = "";
+    setText(dom.stickyBarPnl, "");
   } else if (dom.stickyBarPnl) {
     // Solo el porcentaje: la barra es estrecha y el importe ya esta arriba.
-    dom.stickyBarPnl.textContent = formatPercent(totalPnlPct);
-    dom.stickyBarPnl.className = `sticky-bar-pnl ${toneClass(totalPnl)}`;
+    setText(dom.stickyBarPnl, formatPercent(totalPnlPct));
+    ponerClase(dom.stickyBarPnl, `sticky-bar-pnl ${toneClass(totalPnl)}`);
   }
 }
 
@@ -481,11 +481,11 @@ function renderTotalsRow(snapshot) {
 }
 
 function renderStatusCards() {
-  dom.apiStatus.textContent = readableApiStatus(state.apiStatus);
-  dom.apiStatus.className = toneClassForStatus(state.apiStatus);
-  dom.apiStatusMeta.textContent = state.apiMeta;
-  dom.saveStatus.textContent = state.saveMessage;
-  dom.lastSyncLabel.textContent = state.lastSyncLabel;
+  setText(dom.apiStatus, readableApiStatus(state.apiStatus));
+  ponerClase(dom.apiStatus, toneClassForStatus(state.apiStatus));
+  setText(dom.apiStatusMeta, state.apiMeta);
+  setText(dom.saveStatus, state.saveMessage);
+  setText(dom.lastSyncLabel, state.lastSyncLabel);
 
   if (dom.navApiBadge) {
     const tone =
@@ -493,17 +493,15 @@ function renderStatusCards() {
         : state.apiStatus === "syncing" || state.apiStatus === "offline" ? "warn"
           : state.apiStatus === "error" ? "error"
             : "";
-    dom.navApiBadge.className = `nav-badge ${tone}`;
+    ponerClase(dom.navApiBadge, `nav-badge ${tone}`);
   }
-  if (dom.navApiText) {
-    dom.navApiText.textContent = readableApiStatus(state.apiStatus);
-  }
+  setText(dom.navApiText, readableApiStatus(state.apiStatus));
   if (dom.navSaveText) {
-    dom.navSaveText.textContent = state.saveMessage;
+    setText(dom.navSaveText, state.saveMessage);
   }
 
   if (dom.homeStatusLine) {
-    dom.homeStatusLine.textContent = `${readableApiStatus(state.apiStatus)} · ${state.lastSyncLabel}`;
+    setText(dom.homeStatusLine, `${readableApiStatus(state.apiStatus)} · ${state.lastSyncLabel}`);
   }
 
   if (dom.autoRefreshMeta) {
@@ -516,7 +514,7 @@ function renderStatusCards() {
         }));
       }
     }
-    dom.autoRefreshMeta.textContent = parts.join(" · ");
+    setText(dom.autoRefreshMeta, parts.join(" · "));
   }
 }
 

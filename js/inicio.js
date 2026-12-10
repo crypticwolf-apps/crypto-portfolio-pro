@@ -196,27 +196,22 @@ function renderMainValueCard(snapshot) {
   if (dom.saldoCambio && dom.saldoCambioValor) {
     const has = Number.isFinite(change.delta);
     const tone = has ? toneClass(change.delta) : "neutral";
-    dom.saldoCambio.className = `chip-cambio ${tone}`;
+    ponerClase(dom.saldoCambio, `chip-cambio ${tone}${cargando ? " cargando" : ""}`);
     let text = "--";
     if (has) {
       const pct = Number.isFinite(change.pct) ? formatPercent(change.pct) : "";
       text = hidden ? pct || "••••" : [formatSignedCurrency(change.delta), pct].filter(Boolean).join(" · ");
     }
-    dom.saldoCambio.classList.toggle("cargando", cargando);
     if (cargando) {
-      dom.saldoCambioValor.innerHTML = esqueletoHtml("esqueleto-chip");
+      pintarHtml(dom.saldoCambioValor, esqueletoHtml("esqueleto-chip"));
     } else {
-      dom.saldoCambioValor.textContent = text;
+      setText(dom.saldoCambioValor, text);
     }
   }
-  if (dom.saldoCambioEtiqueta) {
-    dom.saldoCambioEtiqueta.textContent = cargando ? "" : change.label;
-  }
-  if (dom.mainUpdated) {
-    dom.mainUpdated.textContent = mainUpdatedLabel();
-  }
+  setText(dom.saldoCambioEtiqueta, cargando ? "" : change.label);
+  setText(dom.mainUpdated, mainUpdatedLabel());
   dom.rangoSaldo?.querySelectorAll("[data-rango]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.rango === state.prefs.homeRange ? "true" : "false");
+    ponerAtributo(button, "aria-pressed", button.dataset.rango === state.prefs.homeRange ? "true" : "false");
   });
   renderHomeChart(snapshot);
   renderHomeGreeting();
@@ -965,7 +960,7 @@ function renderMarketSection() {
       const average = changes.reduce((total, value) => total + value, 0) / changes.length;
       const tone = average > 1.5 ? "positive" : average < -1.5 ? "negative" : "neutral";
       pintarHtml(trendChip, `${ICONO_FLECHA_CAMBIO}<span>${escapeHtml(t(average > 1.5 ? "market.trendUp" : average < -1.5 ? "market.trendDown" : "market.trendFlat"))}</span>`);
-      trendChip.className = `chip-cambio ${tone}`;
+      ponerClase(trendChip, `chip-cambio ${tone}`);
       trendChip.hidden = false;
     } else {
       trendChip.hidden = true;

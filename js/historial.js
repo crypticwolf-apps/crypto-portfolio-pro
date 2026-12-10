@@ -24,7 +24,8 @@ const histSaldo = {
   cache: null,                 // { "usd|30": { ids, at, data } } (tambien en localStorage)
   pidiendo: new Set(),
   fallos: new Map(),           // clave -> momento del ultimo fallo
-  memo: new WeakMap()          // snapshot -> { clave, serie }
+  memo: new WeakMap(),         // snapshot -> { clave, serie }
+  rejillas: new Map()          // "usd|30" -> { firma, puntos, costes, invertido } (ver serieSaldoDelRango)
 };
 
 // Cada cuanto se renueva: los datos de 1 dia cambian cada 10 minutos; los
@@ -236,14 +237,27 @@ function serieSaldoDelRango(range, snapshot) {
       return null;
     }
   }
-  const { puntos, flujos } = CryptoFinance.serieSaldo({
-    desde,
-    paso,
-    n,
-    posiciones: posicionesParaHistorial(snapshot, precios),
-    ahora: Date.now(),
-    valorAhora: snapshot.totals.currentValue
-  });
+  // La rejilla (instantes x posiciones, lo caro) se guarda mientras no cambie
+  // lo que la mueve: cantidades, fechas, operaciones y, de las monedas sin
+  // precio pasado (o con huecos), su precio de ahora. Un precio en vivo solo
+  // mueve el ultimo punto y los flujos de despues de la rejilla, que se
+  // calculan siempre.
+  const posiciones = posicionesParaHistorial(snapshot, precios);
+  const ahora = Date.now();
+  const firma = `${clave}|${posiciones.map((p) => {
+    const completa = Array.isArray(p.precios) && p.precios.length >= n && p.precios.every((v) => v > 0);
+    return `${p.id}:${p.cantidad}:${p.desde}:${p.movimientos.map((m) => `${m.at}/${m.cantidad}`).join(";")}:${completa ? "s" : p.precioActual}`;
+  }).join(",")}`;
+  let rejilla = histSaldo.rejillas.get(hueco);
+  if (!rejilla || rejilla.firma !== firma) {
+    rejilla = { firma, puntos: CryptoFinance.puntosSaldo({ desde, paso, n, posiciones }), costes: "", invertido: null };
+    histSaldo.rejillas.set(hueco, rejilla);
+  }
+  const puntos = rejilla.puntos.slice();
+  if (n && ahora > desde + paso * (n - 1) && Number.isFinite(snapshot.totals.currentValue)) {
+    puntos.push({ at: ahora, value: snapshot.totals.currentValue });
+  }
+  const flujos = CryptoFinance.flujosSaldo({ desde, paso, n, posiciones, ahora });
   // El grafico empieza cuando empieza la cartera: fuera los puntos a cero del
   // principio (y el dinero que entro hasta ese momento, que ya esta dentro).
   const primero = puntos.findIndex((point) => point.value > 0);
@@ -254,8 +268,19 @@ function serieSaldoDelRango(range, snapshot) {
         flujos: flujos.filter((flujo) => flujo.at > puntos[primero].at)
       };
   if (serie) {
-    // Lo invertido (coste) en cada instante, para la segunda linea del grafico.
-    serie.invertido = CryptoFinance.serieInvertido(costesParaHistorial(snapshot), serie.puntos.map((p) => p.at));
+    // Lo invertido (coste) en cada instante, para la segunda linea del
+    // grafico: el de la rejilla se guarda con ella (solo cambia con los
+    // costes); el de ahora se calcula aparte.
+    const costes = costesParaHistorial(snapshot);
+    const firmaCostes = `${primero}|${costes.map((c) => `${c.inversion}|${c.desde}|${c.costes.map((x) => `${x.at}/${x.coste}`).join(";")}`).join(",")}`;
+    if (rejilla.costes !== firmaCostes) {
+      rejilla.costes = firmaCostes;
+      rejilla.invertido = CryptoFinance.serieInvertido(costes, rejilla.puntos.slice(primero).map((p) => p.at));
+    }
+    const extra = serie.puntos.length - rejilla.invertido.length;
+    serie.invertido = extra > 0
+      ? rejilla.invertido.concat(CryptoFinance.serieInvertido(costes, serie.puntos.slice(-extra).map((p) => p.at)))
+      : rejilla.invertido.slice(0, serie.puntos.length);
     serie.btc = serieComoBtc(serie, entrada.data);
   }
   memos.set(clave, serie);

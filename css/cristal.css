@@ -84,6 +84,34 @@
   :root[data-ui][data-theme] .toast-stack { bottom: calc(var(--barra-alto) + 26px + env(safe-area-inset-bottom)); }
 }
 
+/* ── Botonera de la ficha (Vender / Comprar): capsula flotante ── */
+:root[data-ui][data-theme] .ficha-pie {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 616px);
+  padding: 8px;
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(180deg, var(--vidrio-brillo-suave), transparent 60%), var(--vidrio-fuerte);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde), var(--vidrio-sombra);
+}
+/* En escritorio la ficha es un panel lateral: la capsula va dentro, con margen. */
+:root[data-ui][data-theme] body.es-escritorio .ficha-pie {
+  bottom: 12px;
+  width: auto;
+  margin: auto 0 12px;
+}
+:root[data-ui][data-theme] .ficha-pie .ficha-boton { border-radius: 18px; }
+:root[data-ui][data-theme] .ficha-pie .ficha-boton:not(.es-primario) {
+  background: linear-gradient(180deg, var(--vidrio-boton-alto), var(--vidrio-boton));
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 0 0 1px var(--vidrio-borde);
+}
+:root[data-ui][data-theme] .ficha-pie .ficha-boton.es-primario {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 58%), var(--c-ac);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
 /* ── Barra fija de arriba: capsula flotante ── */
 :root[data-ui][data-theme] .sticky-bar {
   top: max(8px, env(safe-area-inset-top));
@@ -135,7 +163,8 @@
   :root[data-ui][data-theme] .fab-sheet-panel,
   :root[data-ui][data-theme] .toast,
   :root[data-ui][data-theme] .row-context-menu,
-  :root[data-ui][data-theme] .app-loader {
+  :root[data-ui][data-theme] .app-loader,
+  :root[data-ui][data-theme] .ficha-pie {
     background: var(--c-s1);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

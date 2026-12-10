@@ -841,7 +841,7 @@ function renderCalendario(snapshot) {
   const nombresDias = [1, 3, 5].map((d) => `<span style="grid-row:${d}">${escapeHtml(intlFormatter("date", getUiLocale(), { weekday: "narrow" }).format(new Date(2024, 0, d)))}</span>`).join("");
   pintarHtml(box, `
     <div class="cal-marco" style="--cal-columnas:${columnas}">
-      <div class="cal-meses">${meses.map((m) => `<span style="grid-column:${m.columna + 1} / span ${Math.min(3, columnas - m.columna)}">${escapeHtml(m.texto)}</span>`).join("")}</div>
+      <div class="cal-meses">${etiquetasMeses(meses, columnas)}</div>
       <div class="cal-semana" aria-hidden="true">${nombresDias}</div>
       <div class="cal-rejilla">${celdas.join("")}</div>
     </div>
@@ -849,6 +849,20 @@ function renderCalendario(snapshot) {
       <p class="cal-detalle" aria-live="polite">${escapeHtml(elegido ? textoDiaCalendario(elegido) : t("analitica.calendarioAyuda"))}</p>
       <span class="mapa-escala-barra" aria-hidden="true"><small>-${CALENDARIO_TOPE}%</small><i></i><small>+${CALENDARIO_TOPE}%</small></span>
     </div>`);
+}
+
+// Cada mes se rotula en tres semanas. El ultimo, si empezo hace menos de tres
+// semanas, se corre a la izquierda (sin pisar el anterior) para que quepa
+// entero en vez de quedar cortado contra el borde.
+function etiquetasMeses(meses, columnas) {
+  let finAnterior = 0;
+  return meses.map((m) => {
+    const inicio = Math.max(finAnterior, Math.min(m.columna, columnas - 3), 0);
+    const ancho = Math.min(3, columnas - inicio);
+    finAnterior = inicio + ancho;
+    const corrida = inicio < m.columna ? ";text-align:end" : "";
+    return `<span style="grid-column:${inicio + 1} / span ${ancho}${corrida}">${escapeHtml(m.texto)}</span>`;
+  }).join("");
 }
 
 function textoDiaCalendario(dato) {
